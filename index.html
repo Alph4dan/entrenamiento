@@ -1,0 +1,3059 @@
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#020617" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Rutina Pro A/B · Gimnasio</title>
+
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+            }
+          }
+        }
+      };
+    </script>
+
+    <!-- React 18 + ReactDOM 18 + Babel Standalone (ejecución sin compilación) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      html,
+      body {
+        background-color: #020617;
+        color: #f1f5f9;
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* Ocultar flechas nativas de inputs numéricos en móvil */
+      input[type='number']::-webkit-inner-spin-button,
+      input[type='number']::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input[type='number'] {
+        -moz-appearance: textfield;
+      }
+    </style>
+  </head>
+
+  <body class="bg-slate-950 text-slate-100 antialiased font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useRef, useMemo } = React;
+
+      // =======================================================================
+      // 0. ICONOS SVG INLINE (SIN DEPENDENCIAS EXTERNAS DE BUNDLER)
+      // =======================================================================
+      const IconBase = ({ className = 'w-5 h-5', children }) => (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          aria-hidden="true"
+        >
+          {children}
+        </svg>
+      );
+
+      const Dumbbell = ({ className }) => (
+        <IconBase className={className}>
+          <path d="M14.4 14.4 9.6 9.6" />
+          <path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z" />
+          <path d="m21.5 21.5-1.4-1.4" />
+          <path d="M3.9 3.9 2.5 2.5" />
+          <path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z" />
+        </IconBase>
+      );
+
+      const CalendarIcon = ({ className }) => (
+        <IconBase className={className}>
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </IconBase>
+      );
+
+      const TrendingUp = ({ className }) => (
+        <IconBase className={className}>
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+          <polyline points="16 7 22 7 22 13" />
+        </IconBase>
+      );
+
+      const Settings = ({ className }) => (
+        <IconBase className={className}>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </IconBase>
+      );
+
+      const ChevronRight = ({ className }) => (
+        <IconBase className={className}>
+          <polyline points="9 18 15 12 9 6" />
+        </IconBase>
+      );
+
+      const Play = ({ className }) => (
+        <IconBase className={className}>
+          <polygon points="6 3 20 12 6 21 6 3" />
+        </IconBase>
+      );
+
+      const Pause = ({ className }) => (
+        <IconBase className={className}>
+          <rect x="6" y="4" width="4" height="16" />
+          <rect x="14" y="4" width="4" height="16" />
+        </IconBase>
+      );
+
+      const RotateCcw = ({ className }) => (
+        <IconBase className={className}>
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </IconBase>
+      );
+
+      const Check = ({ className }) => (
+        <IconBase className={className}>
+          <polyline points="20 6 9 17 4 12" />
+        </IconBase>
+      );
+
+      const Plus = ({ className }) => (
+        <IconBase className={className}>
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </IconBase>
+      );
+
+      const Minus = ({ className }) => (
+        <IconBase className={className}>
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </IconBase>
+      );
+
+      const Trash2 = ({ className }) => (
+        <IconBase className={className}>
+          <polyline points="3 6 5 6 21 6" />
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          <line x1="10" y1="11" x2="10" y2="17" />
+          <line x1="14" y1="11" x2="14" y2="17" />
+        </IconBase>
+      );
+
+      const AlertTriangle = ({ className }) => (
+        <IconBase className={className}>
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </IconBase>
+      );
+
+      const Timer = ({ className }) => (
+        <IconBase className={className}>
+          <line x1="10" y1="2" x2="14" y2="2" />
+          <line x1="12" y1="14" x2="15" y2="11" />
+          <circle cx="12" cy="14" r="8" />
+        </IconBase>
+      );
+
+      const Download = ({ className }) => (
+        <IconBase className={className}>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </IconBase>
+      );
+
+      const Upload = ({ className }) => (
+        <IconBase className={className}>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </IconBase>
+      );
+
+      const Sparkles = ({ className }) => (
+        <IconBase className={className}>
+          <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z" />
+        </IconBase>
+      );
+
+      const Award = ({ className }) => (
+        <IconBase className={className}>
+          <circle cx="12" cy="8" r="6" />
+          <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+        </IconBase>
+      );
+
+      const Flame = ({ className }) => (
+        <IconBase className={className}>
+          <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+        </IconBase>
+      );
+
+      const XIcon = ({ className }) => (
+        <IconBase className={className}>
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </IconBase>
+      );
+
+      const ArrowLeftRight = ({ className }) => (
+        <IconBase className={className}>
+          <polyline points="8 3 4 7 8 11" />
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <polyline points="16 21 20 17 16 13" />
+          <line x1="20" y1="17" x2="4" y2="17" />
+        </IconBase>
+      );
+
+      const HardDrive = ({ className }) => (
+        <IconBase className={className}>
+          <line x1="22" y1="12" x2="2" y2="12" />
+          <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+          <line x1="6" y1="16" x2="6.01" y2="16" />
+          <line x1="10" y1="16" x2="10.01" y2="16" />
+        </IconBase>
+      );
+
+      const Volume2 = ({ className }) => (
+        <IconBase className={className}>
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </IconBase>
+      );
+
+      const VolumeX = ({ className }) => (
+        <IconBase className={className}>
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </IconBase>
+      );
+
+      const CheckCircle2 = ({ className }) => (
+        <IconBase className={className}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" />
+        </IconBase>
+      );
+
+      // =======================================================================
+      // 1. CONSTANTES DE ALMACENAMIENTO Y AUDIO
+      // =======================================================================
+
+      const STORAGE_KEY = 'rutina_pro_ab_v1';
+
+      function playBeepSound() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.35);
+        } catch (e) {
+          // Ignorar si el navegador bloquea el audio
+        }
+      }
+
+      // =======================================================================
+      // 2. DATOS DE LA RUTINA SEMANAL Y ROTACIÓN A/B (ADAPTADA A RODILLA DERECHA)
+      // =======================================================================
+
+      const DAY_NAMES = [
+        { id: 1, short: 'L', name: 'Lunes', badge: 'Día 1', title: 'Pecho + Tríceps', kneeAlert: false, isRest: false },
+        { id: 2, short: 'M', name: 'Martes', badge: 'Día 2', title: 'Espalda + Bíceps', kneeAlert: false, isRest: false },
+        { id: 3, short: 'X', name: 'Miércoles', badge: 'Día 3', title: 'Pierna (Cuádriceps · Máquinas)', kneeAlert: true, isRest: false },
+        { id: 4, short: 'J', name: 'Jueves', badge: 'Día 4', title: 'Hombro + Core', kneeAlert: false, isRest: false },
+        { id: 5, short: 'V', name: 'Viernes', badge: 'Día 5', title: 'Pierna (Femoral/Glúteo) + Brazos', kneeAlert: true, isRest: false },
+        { id: 6, short: 'S', name: 'Sábado', badge: 'Día 6 (Opc.)', title: 'Brazos + Hombro lateral + Cardio suave', kneeAlert: false, isRest: false },
+        { id: 7, short: 'D', name: 'Domingo', badge: 'Descanso', title: 'Descanso Total', kneeAlert: false, isRest: true }
+      ];
+
+      const ROUTINE_DATA = {
+        1: {
+          title: 'Pecho + Tríceps',
+          subtitle: 'Empujes controlados · Volumen optimizado sin fatiga basura',
+          exercises: [
+            {
+              id: 'd1_e1',
+              muscle: 'Pectoral superior',
+              diagram: 'incline_press',
+              setsRange: '3-4 × 8-10',
+              defaultSets: 4,
+              defaultReps: 10,
+              variantA: { name: 'Press inclinado con mancuernas (30°)', ref: '16–18 kg c/u', defaultWeight: 16 },
+              variantB: { name: 'Press inclinado en Multipower / máquina', ref: '15–20 kg/lado', defaultWeight: 17.5 },
+              cue: 'Banco a 30° (no 45°), escápulas retraídas y codos a 45°–60°.',
+              prep: 'Apoya bien los pies en el suelo, junta suavemente las escápulas y saca pecho.',
+              exec: 'Baja controlado en 2–3 s hasta estirar el pecho y empuja convergiendo arriba sin chocar mancuernas.',
+              mistake: 'Abrir los codos en T a 90° o inclinar demasiado el banco cargando el hombro anterior.'
+            },
+            {
+              id: 'd1_e2',
+              muscle: 'Pectoral medio',
+              diagram: 'chest_press_machine',
+              setsRange: '3 × 8-10',
+              defaultSets: 3,
+              defaultReps: 10,
+              variantA: { name: 'Press plano en máquina convergente', ref: '25–27.5 kg/lado', defaultWeight: 25 },
+              variantB: { name: 'Press plano en Multipower o mancuernas', ref: '20–25 kg/lado', defaultWeight: 22.5 },
+              cue: 'Asiento a altura media-baja del pectoral; empuja manteniendo hombros atrás.',
+              prep: 'Regula el asiento para que los agarres queden a la altura de la línea media del pecho.',
+              exec: 'Empuja hasta casi extender sin despegar los hombros del respaldo y controla la vuelta.',
+              mistake: 'Adelantar los hombros al final del empuje o rebotar en el tope trasero.'
+            },
+            {
+              id: 'd1_e3',
+              muscle: 'Aislamiento pecho',
+              diagram: 'cable_fly',
+              setsRange: '3 × 12-15',
+              defaultSets: 3,
+              defaultReps: 12,
+              variantA: { name: 'Cruces en polea media', ref: '7.5 kg c/lado', defaultWeight: 7.5 },
+              variantB: { name: 'Peck deck (contractor de pecho)', ref: '35–45 kg', defaultWeight: 40 },
+              cue: 'Piensa en juntar los bíceps/codos entre sí manteniendo ligera flexión fija.',
+              prep: 'Bloquea los codos con una flexión suave y saca el pecho hacia fuera.',
+              exec: 'Cierra en arco hasta juntar delante del esternón, aguanta 1 s y abre lento.',
+              mistake: 'Doblar y estirar los codos convirtiendo las aperturas en un press.'
+            },
+            {
+              id: 'd1_e4',
+              muscle: 'Pectoral inferior / Tríceps',
+              diagram: 'dips',
+              setsRange: '3 × 8-12',
+              defaultSets: 3,
+              defaultReps: 10,
+              variantA: { name: 'Fondos en máquina o asistidos', ref: '40–45 kg', defaultWeight: 40 },
+              variantB: { name: 'Press declinado en máquina', ref: '30–40 kg', defaultWeight: 35 },
+              cue: 'Inclina ligeramente el torso para pecho; erguido para más tríceps.',
+              prep: 'Deprime los hombros lejos de las orejas antes de iniciar el empuje.',
+              exec: 'Empuja hacia abajo de forma controlada y frena la subida sin encoger hombros.',
+              mistake: 'Subir los hombros hacia las orejas en la fase de estiramiento.'
+            },
+            {
+              id: 'd1_e5',
+              muscle: 'Tríceps (estiramiento)',
+              diagram: 'french_press',
+              setsRange: '3 × 10-12',
+              defaultSets: 3,
+              defaultReps: 12,
+              variantA: { name: 'Press francés con mancuernas', ref: '6–8 kg c/u', defaultWeight: 6 },
+              variantB: { name: 'Extensión sobre cabeza en polea (cuerda)', ref: '15–20 kg', defaultWeight: 17.5 },
+              cue: 'Inclina los húmeros 15° hacia atrás para mantener tensión constante arriba.',
+              prep: 'Fija los codos apuntando ligeramente hacia atrás y mantén la anchura estable.',
+              exec: 'Flexiona por detrás de la cabeza buscando estiramiento completo y extiende limpio.',
+              mistake: 'Abrir demasiado los codos hacia los lados o mover los hombros al empujar.'
+            },
+            {
+              id: 'd1_e6',
+              muscle: 'Tríceps (acortamiento)',
+              diagram: 'tricep_pushdown',
+              setsRange: '3 × 10-12',
+              defaultSets: 3,
+              defaultReps: 12,
+              variantA: { name: 'Extensión de tríceps en polea con cuerda', ref: '15–20 kg', defaultWeight: 15 },
+              variantB: { name: 'Extensión de tríceps en polea barra V/recta', ref: '20–25 kg', defaultWeight: 20 },
+              cue: 'Codos pegados a los costados sin balanceo; abre la cuerda al final.',
+              prep: 'Inclina muy levemente el torso y clava los codos a tus costillas.',
+              exec: 'Extiende por completo apretando el tríceps 1 s abajo y sube solo hasta 90°–100°.',
+              mistake: 'Echar el cuerpo encima de la polea usando el peso corporal para bajar.'
+            }
+          ]
+        },
+        2: {
+          title: 'Espalda + Bíceps',
+          subtitle: 'Tracciones verticales, remos con apoyo estable y bíceps en estiramiento',
+          exercises: [
+            {
+              id: 'd2_e1',
+              muscle: 'Dorsal ancho',
+              diagram: 'lat_pulldown',
+              setsRange: '4 × 8-10',
+              defaultSets: 4,
+              defaultReps: 10,
+              variantA: { name: 'Jalón al pecho (agarre prono medio)', ref: '52–55 kg', defaultWeight: 52 },
+              variantB: { name: 'Dominadas asistidas (agarre neutro)', ref: 'Asist. moderada', defaultWeight: 35 },
+              cue: 'Deprime escápulas primero y lleva la barra hacia las clavículas.',
+              prep: 'Asegura los muslos bajo el rodillo y estira los brazos por completo arriba.',
+              exec: 'Tira con los codos hacia abajo y ligeramente hacia delante, controlando la subida.',
+              mistake: 'Inclinarse demasiado hacia atrás convirtiéndolo en un remo o tirar con bíceps.'
+            },
+            {
+              id: 'd2_e2',
+              muscle: 'Espalda media / Grosor',
+              diagram: 'tbar_row',
+              setsRange: '3-4 × 8-10',
+              defaultSets: 4,
+              defaultReps: 10,
+              variantA: { name: 'Remo en máquina T-bar con apoyo en pecho', ref: '20–30 kg', defaultWeight: 25 },
+              variantB: { name: 'Remo sentado en polea baja (agarre neutro)', ref: '45–50 kg', defaultWeight: 45 },
+              cue: 'Tira desde los codos (usa straps si te limita el agarre) y junta escápulas atrás.',
+              prep: 'Apoya firme el pecho en el pad y deja estirar la espalda alta al inicio.',
+              exec: 'Lleva los codos atrás en línea con el torso, pausa 1 s y devuelve lento.',
+              mistake: 'Dar tirones lumbares o acortar el recorrido sin estirar los hombros delante.'
+            },
+            {
+              id: 'd2_e3',
+              muscle: 'Dorsal / Espalda media',
+              diagram: 'seated_row',
+              setsRange: '3 × 10-12',
+              defaultSets: 3,
+              defaultReps: 12,
+              variantA: { name: 'Remo sentado en máquina (codos a 45°)', ref: '30 kg', defaultWeight: 30 },
+              variantB: { name: 'Remo unilateral en polea o máquina', ref: '20–25 kg/lado', defaultWeight: 22.5 },
+              cue: 'Mantén el pecho pegado al apoyo y guía el codo hacia tu cadera.',
+              prep: 'Ajusta el asiento para que el agarre quede alineado con la parte baja del pecho.',
+              exec: 'Tracciona suave hasta detrás del torso y vuelve despacio estirando el dorsal.',
+              mistake: 'Rotar el tronco bruscamente o encoger los trapecios hacia las orejas.'
+            },
+            {
+              id: 'd2_e4',
+              muscle: 'Aislamiento dorsal',
+              diagram: 'cable_pullover',
+              setsRange: '3 × 12-15',
+              defaultSets: 3,
+              defaultReps: 15,
+              variantA: { name: 'Pullover en polea alta con cuerda/barra', ref: '15–20 kg', defaultWeight: 17.5 },
+              variantB: { name: 'Jalón unilateral en polea (sentado)', ref: '22.5–27.5 kg', defaultWeight: 25 },
+              cue: 'Brazos semiflexionados fijos; traza un arco hacia tus muslos.',
+              prep: 'Inclina el torso 30°–45° manteniendo la columna neutra y el abdomen firme.',
+              exec: 'Baja la barra hacia los muslos apretando las axilas y sube hasta alinear con orejas.',
+              mistake: 'Flexionar y extender los codos convirtiendo el pullover en tríceps.'
+            },
+            {
+              id: 'd2_e5',
+              muscle: 'Bíceps (cabeza larga)',
+              diagram: 'incline_curl',
+              setsRange: '3 × 10-12',
+              defaultSets: 3,
+              defaultReps: 10,
+              variantA: { name: 'Curl inclinado con mancuernas (banco 45°)', ref: '8–10 kg c/u', defaultWeight: 8 },
+              variantB: { name: 'Curl en polea baja de espaldas (Bayesian)', ref: '7.5–10 kg c/lado', defaultWeight: 10 },
+              cue: 'Mantén el codo apuntando al suelo todo el recorrido sin adelantarlo.',
+              prep: 'Apoya cabeza y espalda en el banco a 45° dejando los brazos colgando atrás.',
+              exec: 'Sube supinando la muñeca sin mover el hombro y baja hasta extensión completa.',
+              mistake: 'Adelantar los codos al subir, perdiendo el estiramiento de la cabeza larga.'
+            },
+            {
+              id: 'd2_e6',
+              muscle: 'Bíceps / Braquial',
+              diagram: 'bicep_curl',
+              setsRange: '3 × 8-12',
+              defaultSets: 3,
+              defaultReps: 10,
+              variantA: { name: 'Curl con barra Z + Curl martillo', ref: '7.5 kg/lado · 10 kg', defaultWeight: 15 },
+              variantB: { name: 'Curl predicador en máquina + Martillo cuerda', ref: '25–30 kg', defaultWeight: 25 },
+              cue: 'Cero balanceo lumbar; controla 2 s la bajada.',
+              prep: 'Fija los codos ligeramente delante del torso y activa el abdomen.',
+              exec: 'Flexiona sin despegar codos y evita dejar caer el peso de golpe abajo.',
+              mistake: 'Impulsarse con la espalda baja o doblar las muñecas hacia atrás.'
+            }
+          ]
+        },
+        3: {
+          title: 'Pierna (Cuádriceps · Máquinas)',
+          subtitle: '100% guiado y adaptado para proteger la rodilla derecha',
+          kneeBanner: 'Prioriza pies altos en prensa, bajadas en 2–3 s, sin rebotar ni bloquear la rodilla derecha arriba.',
+          exercises: [
+            {
+              id: 'd3_e1',
+              muscle: 'Calentamiento posterior',
+              diagram: 'leg_curl_seated',
+              setsRange: '2-3 × 12-15',
+              defaultSets: 3,
+              defaultReps: 15,
+              variantA: { name: 'Curl femoral sentado (activación previa)', ref: '25–30 kg', defaultWeight: 25 },
+              variantB: { name: 'Abductores o aductores en máquina', ref: '35–45 kg', defaultWeight: 40 },
+              cue: 'Lubrica la rodilla y activa la cadena posterior antes de empujar peso.',
+              prep: 'Ajusta el rodillo sobre los muslos para que la cadera no se levante.',
+              exec: 'Recoge controlado hasta atrás, pausa 1 s y devuelve lento sin tirones.',
+              mistake: 'Usar demasiado peso al principio fatigando en exceso antes de la prensa.',
+              kneeNote: 'Hacer curl femoral antes de la prensa mejora la lubricación y estabilidad de la rodilla derecha.'
+            },
+            {
+              id: 'd3_e2',
+              muscle: 'Cuádriceps / Glúteo',
+              diagram: 'leg_press_high',
+              setsRange: '3-4 × 10-12',
+              defaultSets: 4,
+              defaultReps: 12,
+              variantA: { name: 'Prensa inclinada (pies altos y anchos)', ref: '120–140 kg', defaultWeight: 120 },
+              variantB: { name: 'Prensa horizontal en máquina (pies altos)', ref: '90–110 kg', defaultWeight: 100 },
+              cue: 'Pies altos con punteras 10°–15° hacia fuera; no despegues el sacro.',
+              prep: 'Coloca los pies en la mitad superior de la plataforma y apoya bien el lumbar.',
+              exec: 'Baja en 3 s hasta un rango cómodo sin dolor y empuja sin bloquear rodillas arriba.',
+              mistake: 'Bajar hasta que se levante el glúteo del respaldo o extender con golpe seco.',
+              kneeNote: 'Pies altos reducen la flexión extrema y la presión rotuliana en la rodilla derecha.'
+            },
+            {
+              id: 'd3_e3',
+              muscle: 'Cuádriceps guiado',
+              diagram: 'hack_squat',
+              setsRange: '3 × 10-12',
+              defaultSets: 3,
+              defaultReps: 10,
+              variantA: { name: 'Hack squat o Multipower (pies adelantados)', ref: '20–30 kg/lado', defaultWeight: 25 },
+              variantB: { name: 'Prensa a 1 pierna (empieza con derecha)', ref: '40–50 kg', defaultWeight: 45 },
+              cue: 'Rango cómodo sin dolor, cadencia lenta y simetría total.',
+              prep: 'Adelanta ligeramente los pies respecto a la cadera y alinea rodilla con puntera.',
+              exec: 'Desciende controlado 2–3 s y sube empujando con todo el pie apoyado.',
+              mistake: 'Dejar que la rodilla derecha colapse hacia dentro (valgo) al empujar.',
+              kneeNote: 'En trabajo unilateral empieza siempre por la derecha y no hagas más reps con la izquierda.'
+            },
+            {
+              id: 'd3_e4',
+              muscle: 'Aislamiento cuádriceps',
+              diagram: 'leg_extension',
+              setsRange: '3 × 12-15',
+              defaultSets: 3,
+              defaultReps: 15,
+              variantA: { name: 'Extensión de cuádriceps (rango 45°–60°)', ref: '66–79 kg', defaultWeight: 66 },
+              variantB: { name: 'Extensión de cuádriceps (pausa 2 s arriba)', ref: '55–66 kg', defaultWeight: 60 },
+              cue: 'Adelanta el tope del rodillo si molesta la flexión profunda.',
+              prep: 'Alinea el eje de la máquina con tu rodilla y fija el tope sin meter los pies debajo.',
+              exec: 'Sube suave en los últimos 45°–60°, aprieta 1–2 s y baja sin soltar la tensión.',
+              mistake: 'Patear de golpe desde atrás o forzar hiperextensión brusca arriba.',
+              kneeNote: 'Trabajar los últimos 45°–60° de extensión estimula muy bien el cuádriceps con menor estrés rotuliano.'
+            },
+            {
+              id: 'd3_e5',
+              muscle: 'Gemelos',
+              diagram: 'calf_press',
+              setsRange: '4 × 12-15',
+              defaultSets: 4,
+              defaultReps: 15,
+              variantA: { name: 'Gemelos en prensa (pausa 2 s abajo)', ref: '86–100 kg', defaultWeight: 93 },
+              variantB: { name: 'Gemelos de pie en máquina (suave)', ref: '60–75 kg', defaultWeight: 65 },
+              cue: 'Elimina el rebote del tendón de Aquiles con una pausa real abajo.',
+              prep: 'Apoya la almohadilla del pie y mantén las rodillas con una microflexión segura.',
+              exec: 'Estira abajo 2 s, sube controlado al máximo y aprieta 1 s arriba.',
+              mistake: 'Hacer rebotes rápidos cortos o bloquear por completo las rodillas.',
+              kneeNote: 'Mantén una microflexión de 5° en las rodillas en prensa para evitar sobrecargar la articulación.'
+            },
+            {
+              id: 'd3_e6',
+              muscle: 'Core',
+              diagram: 'ab_crunch',
+              setsRange: '3 × 15-20',
+              defaultSets: 3,
+              defaultReps: 20,
+              variantA: { name: 'Crunch abdominal en máquina', ref: '30–40 kg', defaultWeight: 35 },
+              variantB: { name: 'Elevación de piernas apoyado en paralelas', ref: 'Peso corporal', defaultWeight: 0 },
+              cue: 'Flexiona la columna acercando costillas a pelvis, no tires con los brazos.',
+              prep: 'Suelta el aire al contraer el abdomen para activar mejor el recto abdominal.',
+              exec: 'Enrolla el tronco controlado y vuelve despacio sin arquear el lumbar.',
+              mistake: 'Subir y bajar con inercia tirando del cuello o del psoas.'
+            }
+          ]
+        },
+        4: {
+          title: 'Hombro + Core',
+          subtitle: 'Deltoide lateral, posterior y estabilidad del tronco (descanso articular de pierna)',
+          exercises: [
+            {
+              id: 'd4_e1',
+              muscle: 'Deltoide anterior/medio',
+              diagram: 'shoulder_press',
+              setsRange: '3-4 × 8-10',
+              defaultSets: 4,
+              defaultReps: 10,
+              variantA: { name: 'Press militar en máquina', ref: '27.5–30 kg', defaultWeight: 27.5 },
+              variantB: { name: 'Press militar con mancuernas o Multipower', ref: '14–16 kg c/u', defaultWeight: 14 },
+              cue: 'Codos ligeramente adelantados (plano escapular), sin arquear lumbar.',
+              prep: 'Apoya la espalda completa y coloca las muñecas alineadas sobre los codos.',
+              exec: 'Empuja hacia arriba controlado y baja hasta la altura de las orejas/barbilla.',
+              mistake: 'Despegar la zona lumbar del respaldo al final de la serie.'
+            },
+            {
+              id: 'd4_e2',
+              muscle: 'Deltoide lateral',
+              diagram: 'lateral_raise',
+              setsRange: '4 × 12-15',
+              defaultSets: 4,
+              defaultReps: 12,
+              variantA: { name: 'Elevaciones laterales con mancuernas', ref: '6–8 kg c/u', defaultWeight: 8 },
+              variantB: { name: 'Elevaciones laterales en máquina', ref: '20–25 kg', defaultWeight: 20 },
+              cue: 'Eleva 20°–30° por delante del cuerpo (plano escapular) alejando hacia las paredes.',
+              prep: 'Hombros bajos y relajados; evita encoger los trapecios.',
+              exec: 'Sube hasta la altura del hombro guiando con el codo y baja lento en 2 s.',
+              mistake: 'Balancear el torso o subir las manos más alto que los codos.'
+            },
+            {
+              id: 'd4_e3',
+              muscle: 'Deltoide lateral (tensión)',
+              diagram: 'cable_lateral_raise',
+              setsRange: '3 × 12-15',
+              defaultSets: 3,
+              defaultReps: 15,
+              variantA: { name: 'Elevación lateral unilateral en polea', ref: '4–5 kg', defaultWeight: 5 },
+              variantB: { name: 'Elevación lateral apoyado en banco inclinado', ref: '6 kg', defaultWeight: 6 },
+              cue: 'Coloca la polea a la altura de tu muñeca o cadera para máxima tensión inicial.',
+              prep: 'Sujétate con la mano libre a la torre para máxima estabilidad.',
+              exec: 'Abre en diagonal suave hasta paralelo al suelo y frena la vuelta.',
+              mistake: 'Girar el tronco para ayudarte en las últimas repeticiones.'
+            },
+            {
+              id: 'd4_e4',
+              muscle: 'Deltoide posterior',
+              diagram: 'reverse_fly',
+              setsRange: '3-4 × 12-15',
+              defaultSets: 4,
+              defaultReps: 12,
+              variantA: { name: 'Pájaros en banco inclinado (30°)', ref: '6 kg c/u', defaultWeight: 6 },
+              variantB: { name: 'Reverse peck deck / Face pull en polea', ref: '25–30 kg', defaultWeight: 25 },
+              cue: 'Peso ligero; abre hacia los lados sin juntar bruscamente las escápulas.',
+              prep: 'Apoya el pecho en el banco a 30° con brazos relajados hacia el suelo.',
+              exec: 'Lleva las mancuernas hacia fuera y ligeramente atrás sintiendo la parte trasera del hombro.',
+              mistake: 'Usar demasiado peso y remar con el trapecio medio en vez del deltoide posterior.'
+            },
+            {
+              id: 'd4_e5',
+              muscle: 'Trapecio superior',
+              diagram: 'shrugs',
+              setsRange: '3 × 10-12',
+              defaultSets: 3,
+              defaultReps: 10,
+              variantA: { name: 'Encogimientos con mancuernas', ref: '22 kg c/u', defaultWeight: 22 },
+              variantB: { name: 'Encogimientos en Multipower o máquina', ref: '30 kg/lado', defaultWeight: 30 },
+              cue: 'Movimiento limpio arriba y ligeramente atrás; sin hacer círculos.',
+              prep: 'Brazos estirados y cuello neutro mirando al frente.',
+              exec: 'Sube hombros hacia las orejas, aguanta 1 s arriba y deja bajar completo.',
+              mistake: 'Rotar los hombros en círculos o adelantar la cabeza.'
+            },
+            {
+              id: 'd4_e6',
+              muscle: 'Core completo',
+              diagram: 'plank_pallof',
+              setsRange: '3 × 45-60s',
+              defaultSets: 3,
+              defaultReps: 45,
+              variantA: { name: 'Crunch polea + Plancha isométrica', ref: '45–60 s', defaultWeight: 0 },
+              variantB: { name: 'Elevación piernas + Pallof press polea', ref: '12/lado', defaultWeight: 10 },
+              cue: 'Aprieta glúteos y abdomen manteniendo pelvis neutra.',
+              prep: 'Codos bajo los hombros y mirada entre las manos.',
+              exec: 'Mantén tensión continua sin hundir la zona lumbar.',
+              mistake: 'Dejar caer la cadera o aguantar la respiración.'
+            }
+          ]
+        },
+        5: {
+          title: 'Pierna (Femoral/Glúteo) + Brazos',
+          subtitle: 'Cadena posterior en máquinas + recordatorio de bíceps y tríceps',
+          kneeBanner: 'Empieza con curl femoral sentado. Evita hiperextender la rodilla en peso muerto rumano.',
+          exercises: [
+            {
+              id: 'd5_e1',
+              muscle: 'Isquiotibiales',
+              diagram: 'leg_curl_seated',
+              setsRange: '3-4 × 10-12',
+              defaultSets: 4,
+              defaultReps: 12,
+              variantA: { name: 'Curl femoral sentado (prioritario)', ref: '25–30 kg', defaultWeight: 25 },
+              variantB: { name: 'Curl femoral tumbado en máquina', ref: '20–25 kg', defaultWeight: 25 },
+              cue: 'El curl sentado trabaja el isquio en mayor estiramiento y suele ser muy cómodo para la rodilla.',
+              prep: 'Ajusta el respaldo y bloquea bien el rodillo superior sobre los muslos.',
+              exec: 'Flexiona con fuerza hasta atrás, aguanta 1 s y devuelve en 3 s.',
+              mistake: 'Levantar la cadera del asiento o soltar el peso rápido al volver.',
+              kneeNote: 'Empezar con curl femoral sentado prepara la articulación antes de las bisagras de cadera.'
+            },
+            {
+              id: 'd5_e2',
+              muscle: 'Glúteo mayor',
+              diagram: 'hip_thrust',
+              setsRange: '3-4 × 8-12',
+              defaultSets: 4,
+              defaultReps: 10,
+              variantA: { name: 'Hip thrust en máquina', ref: '25–35 kg/lado', defaultWeight: 25 },
+              variantB: { name: 'Hip thrust en máquina (pausa 2 s arriba)', ref: '20–30 kg/lado', defaultWeight: 25 },
+              cue: 'Barbilla recogida mirando al frente y retroversión pélvica arriba.',
+              prep: 'Coloca los pies de forma que las espinillas queden verticales arriba (90° en rodilla).',
+              exec: 'Empuja desde los talones apretando glúteo sin arquear el lumbar.',
+              mistake: 'Mirar al techo hiperextendiendo la espalda baja o adelantar demasiado los pies.',
+              kneeNote: 'Muy bajo estrés en rodilla si las espinillas quedan verticales en el punto alto.'
+            },
+            {
+              id: 'd5_e3',
+              muscle: 'Femoral / Glúteo',
+              diagram: 'rdl',
+              setsRange: '3 × 10-12',
+              defaultSets: 3,
+              defaultReps: 10,
+              variantA: { name: 'Peso muerto rumano en Multipower o mancuernas', ref: '20 kg c/u', defaultWeight: 20 },
+              variantB: { name: 'Hiperextensiones en banco 45° (glúteo)', ref: '10 kg disco', defaultWeight: 10 },
+              cue: 'Empuja la cadera hacia atrás manteniendo una microflexión fija de rodillas.',
+              prep: 'Pega el peso a tus muslos/espinillas y activa los dorsales.',
+              exec: 'Baja solo hasta donde tu cadera deje de retroceder (mitad de espinilla) y sube apretando glúteo.',
+              mistake: 'Bajar doblando la espalda lumbar o doblar demasiado las rodillas.',
+              kneeNote: 'Mantén una ligera flexión fija (10°–15°) sin bloquear atrás la rodilla derecha.'
+            },
+            {
+              id: 'd5_e4',
+              muscle: 'Glúteo medio / Cadera',
+              diagram: 'abductor_glute',
+              setsRange: '3 × 12-15',
+              defaultSets: 3,
+              defaultReps: 15,
+              variantA: { name: 'Patada de glúteo en polea o máquina', ref: '15–20 kg', defaultWeight: 15 },
+              variantB: { name: 'Abductores en máquina (inclinado delante)', ref: '40–50 kg', defaultWeight: 45 },
+              cue: 'Fortalecer el glúteo medio estabiliza directamente la rodilla al caminar y entrenar.',
+              prep: 'Sujétate firme al asiento o torre para no rotar la zona lumbar.',
+              exec: 'Abre o extiende controlado aguantando 1 s en máxima contracción.',
+              mistake: 'Rebotar con impulso o arquear la zona lumbar.',
+              kneeNote: 'Excelente ejercicio protector para la alineación de la rodilla derecha.'
+            },
+            {
+              id: 'd5_e5',
+              muscle: 'Sóleo / Gemelo',
+              diagram: 'calf_seated',
+              setsRange: '4 × 15-20',
+              defaultSets: 4,
+              defaultReps: 18,
+              variantA: { name: 'Gemelos sentado', ref: '93–100 kg', defaultWeight: 93 },
+              variantB: { name: 'Gemelos sentado (pausa 2 s abajo)', ref: '80–93 kg', defaultWeight: 85 },
+              cue: 'Pausa real de 1–2 s abajo en estiramiento y subida limpia.',
+              prep: 'Asegura el pad justo encima de las rodillas (sin presionar la rótula).',
+              exec: 'Baja los talones todo lo posible y empuja arriba sin rebotar.',
+              mistake: 'Hacer repeticiones cortas a toda velocidad.'
+            },
+            {
+              id: 'd5_e6',
+              muscle: 'Brazos extra',
+              diagram: 'bicep_curl',
+              setsRange: '3 × 12-15',
+              defaultSets: 3,
+              defaultReps: 15,
+              variantA: { name: 'Curl en polea + Extensión tríceps cuerda', ref: '22.5 kg · 20 kg', defaultWeight: 22.5 },
+              variantB: { name: 'Curl martillo polea + Tríceps unilateral', ref: '20 kg · 10 kg', defaultWeight: 20 },
+              cue: 'Superserie fluida para bombeo final sin sobrecargar articulaciones.',
+              prep: 'Codos fijos y tensión continua en polea.',
+              exec: 'Alterna 1 serie de bíceps y 1 de tríceps descansando 60 s al terminar ambas.',
+              mistake: 'Balancear el cuerpo por fatiga al final de la sesión.'
+            }
+          ]
+        },
+        6: {
+          title: 'Brazos + Hombro lateral + Cardio suave',
+          subtitle: 'Día opcional de refuerzo sin impacto sobre la rodilla derecha',
+          exercises: [
+            {
+              id: 'd6_e1',
+              muscle: 'Deltoide lateral',
+              diagram: 'cable_lateral_raise',
+              setsRange: '3 × 15',
+              defaultSets: 3,
+              defaultReps: 15,
+              variantA: { name: 'Elevaciones laterales en polea', ref: '4–5 kg', defaultWeight: 5 },
+              variantB: { name: 'Elevaciones laterales en máquina', ref: '20 kg', defaultWeight: 20 },
+              cue: 'Bombeo limpio en plano escapular.',
+              prep: 'Hombros deprimidos y core estable.',
+              exec: 'Sube y baja controlado sin pausa larga abajo.',
+              mistake: 'Subir trapecios.'
+            },
+            {
+              id: 'd6_e2',
+              muscle: 'Bíceps y Tríceps',
+              diagram: 'tricep_pushdown',
+              setsRange: '3 × 12-15',
+              defaultSets: 3,
+              defaultReps: 12,
+              variantA: { name: 'Curl inclinado + Extensión polea', ref: '8 kg · 15 kg', defaultWeight: 15 },
+              variantB: { name: 'Curl predicador + Extensión sobre cabeza', ref: '25 kg · 17.5 kg', defaultWeight: 20 },
+              cue: 'Control excéntrico en ambos movimientos.',
+              prep: 'Codos estables.',
+              exec: 'Realiza superserie con 60–75 s de descanso.',
+              mistake: 'Usar inercia.'
+            },
+            {
+              id: 'd6_e3',
+              muscle: 'Cardio bajo impacto',
+              diagram: 'bike_cardio',
+              setsRange: '20-25 min',
+              defaultSets: 1,
+              defaultReps: 20,
+              variantA: { name: 'Bicicleta estática (asiento alto · zona 2)', ref: 'Resistencia suave', defaultWeight: 0 },
+              variantB: { name: 'Elíptica suave (sin resistencia alta)', ref: 'Ritmo cómodo', defaultWeight: 0 },
+              cue: 'Asiento alto para no flexionar en exceso la rodilla derecha.',
+              prep: 'Ajusta el sillín a la altura de tu cadera.',
+              exec: 'Pedalea fluido a 75–85 rpm sin dolor articular.',
+              mistake: 'Poner el sillín demasiado bajo o resistencia muy pesada.',
+              kneeNote: 'Un asiento alto reduce drásticamente la compresión patelofemoral.'
+            }
+          ]
+        }
+      };
+
+      // =======================================================================
+      // 3. COMPONENTE DE DIAGRAMAS SVG ANATÓMICOS ARTICULADOS (DOBLE PERSPECTIVA)
+      // =======================================================================
+
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const lerpPt = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
+
+      function solveIK(p1, p2, L1, L2, bendDir = 1) {
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const rawDist = Math.hypot(dx, dy) || 0.001;
+        const minDist = Math.abs(L1 - L2) + 0.2;
+        const maxDist = L1 + L2 - 0.2;
+        const d = Math.max(minDist, Math.min(maxDist, rawDist));
+
+        const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+        const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+        const ux = dx / rawDist;
+        const uy = dy / rawDist;
+
+        const mx = p1.x + a * ux;
+        const my = p1.y + a * uy;
+
+        return {
+          x: mx + bendDir * h * -uy,
+          y: my + bendDir * h * ux
+        };
+      }
+
+      function TaperedLimb({ p1, p2, w1 = 6, w2 = 4, fill = '#cbd5e1', opacity = 1, filter }) {
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+
+        const a1 = { x: p1.x + nx * (w1 / 2), y: p1.y + ny * (w1 / 2) };
+        const a2 = { x: p2.x + nx * (w2 / 2), y: p2.y + ny * (w2 / 2) };
+        const b2 = { x: p2.x - nx * (w2 / 2), y: p2.y - ny * (w2 / 2) };
+        const b1 = { x: p1.x - nx * (w1 / 2), y: p1.y - ny * (w1 / 2) };
+
+        const d = `M ${a1.x} ${a1.y} L ${a2.x} ${a2.y} L ${b2.x} ${b2.y} L ${b1.x} ${b1.y} Z`;
+        return (
+          <g opacity={opacity} filter={filter}>
+            <path d={d} fill={fill} />
+            <circle cx={p1.x} cy={p1.y} r={w1 / 2} fill={fill} />
+            <circle cx={p2.x} cy={p2.y} r={w2 / 2} fill={fill} />
+          </g>
+        );
+      }
+
+      function MuscleBelly({ p1, p2, tPos = 0.5, normalOffset = 0, rx = 8, ry = 4, fill, opacity = 0.9, filter }) {
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const cx = p1.x + dx * tPos + nx * normalOffset;
+        const cy = p1.y + dy * tPos + ny * normalOffset;
+
+        return (
+          <ellipse
+            cx={cx}
+            cy={cy}
+            rx={rx}
+            ry={ry}
+            transform={`rotate(${angle} ${cx} ${cy})`}
+            fill={fill}
+            opacity={opacity}
+            filter={filter}
+          />
+        );
+      }
+
+      function JointDot({ p, r = 2.4, color = '#475569', ring = null }) {
+        return (
+          <g>
+            <circle cx={p.x} cy={p.y} r={r} fill="#0f172a" stroke={color} strokeWidth="1.2" />
+            {ring && <circle cx={p.x} cy={p.y} r={r + 4.2} fill="none" stroke={ring} strokeWidth="1.8" />}
+          </g>
+        );
+      }
+
+      function AnatomicHead({ cx, cy, facing = 'right', r = 7.2 }) {
+        const fill = '#e2e8f0';
+        const feature = '#0f172a';
+        const visor = '#10b981';
+
+        if (facing === 'front') {
+          return (
+            <g>
+              <circle cx={cx - r + 0.5} cy={cy + 0.5} r="2" fill="#cbd5e1" />
+              <circle cx={cx + r - 0.5} cy={cy + 0.5} r="2" fill="#cbd5e1" />
+              <circle cx={cx} cy={cy} r={r} fill={fill} />
+              <circle cx={cx - 2.4} cy={cy - 1} r="1.1" fill={feature} />
+              <circle cx={cx + 2.4} cy={cy - 1} r="1.1" fill={feature} />
+              <path d={`M${cx - 2} ${cy + 2.4} Q${cx} ${cy + 3.8} ${cx + 2} ${cy + 2.4}`} stroke={feature} strokeWidth="1.1" fill="none" strokeLinecap="round" />
+            </g>
+          );
+        }
+        if (facing === 'back') {
+          return (
+            <g>
+              <circle cx={cx - r + 0.5} cy={cy + 0.5} r="2" fill="#94a3b8" />
+              <circle cx={cx + r - 0.5} cy={cy + 0.5} r="2" fill="#94a3b8" />
+              <circle cx={cx} cy={cy} r={r} fill="#cbd5e1" />
+              <path d={`M${cx - 4.5} ${cy - 3} Q${cx} ${cy - 6} ${cx + 4.5} ${cy - 3} L${cx + 4} ${cy + 3} Q${cx} ${cy + 5} ${cx - 4} ${cy + 3} Z`} fill="#64748b" opacity="0.45" />
+            </g>
+          );
+        }
+        if (facing === 'left') {
+          return (
+            <g>
+              <circle cx={cx} cy={cy} r={r} fill={fill} />
+              <polygon points={`${cx - r + 1},${cy - 2} ${cx - r - 3},${cy + 1} ${cx - r + 1},${cy + 3.2}`} fill={fill} />
+              <circle cx={cx - 3} cy={cy - 1.4} r="1.2" fill={feature} />
+              <line x1={cx - 6} y1={cy - 4} x2={cx - 12} y2={cy - 3.5} stroke={visor} strokeWidth="1.4" strokeLinecap="round" />
+            </g>
+          );
+        }
+        if (facing === 'up-right') {
+          return (
+            <g>
+              <circle cx={cx} cy={cy} r={r} fill={fill} />
+              <polygon points={`${cx + 2},${cy - r + 1} ${cx + 6.2},${cy - r - 2} ${cx + 6.2},${cy - 1}`} fill={fill} />
+              <circle cx={cx + 2.8} cy={cy - 2.8} r="1.2" fill={feature} />
+              <line x1={cx + 5} y1={cy - 5} x2={cx + 10.5} y2={cy - 9.5} stroke={visor} strokeWidth="1.4" strokeLinecap="round" />
+            </g>
+          );
+        }
+        if (facing === 'down-right') {
+          return (
+            <g>
+              <circle cx={cx} cy={cy} r={r} fill={fill} />
+              <polygon points={`${cx + 3.5},${cy + 1} ${cx + 8.5},${cy + 4.2} ${cx + 3},${cy + 6.2}`} fill={fill} />
+              <circle cx={cx + 3} cy={cy + 1} r="1.2" fill={feature} />
+              <line x1={cx + 6} y1={cy + 4} x2={cx + 11.5} y2={cy + 8} stroke={visor} strokeWidth="1.4" strokeLinecap="round" />
+            </g>
+          );
+        }
+        return (
+          <g>
+            <circle cx={cx} cy={cy} r={r} fill={fill} />
+            <polygon points={`${cx + r - 1},${cy - 2} ${cx + r + 3},${cy + 1} ${cx + r - 1},${cy + 3.2}`} fill={fill} />
+            <circle cx={cx + 3} cy={cy - 1.4} r="1.2" fill={feature} />
+            <line x1={cx + 6} y1={cy - 4} x2={cx + 12} y2={cy - 3.5} stroke={visor} strokeWidth="1.4" strokeLinecap="round" />
+          </g>
+        );
+      }
+
+      const SECOND_VIEW_LABELS = {
+        lat_pulldown: 'VISTA POSTERIOR',
+        tbar_row: 'VISTA POSTERIOR',
+        seated_row: 'VISTA POSTERIOR',
+        cable_pullover: 'VISTA POSTERIOR',
+        reverse_fly: 'VISTA POSTERIOR',
+        rdl: 'VISTA POSTERIOR',
+        leg_curl_seated: 'VISTA POSTERIOR',
+        calf_press: 'VISTA POSTERIOR',
+        calf_seated: 'VISTA POSTERIOR'
+      };
+
+      const MUSCLE_INFO = {
+        incline_press: { primaryMuscle: 'Pectoral superior', secondaryMuscles: ['Deltoide anterior', 'Tríceps'] },
+        chest_press_machine: { primaryMuscle: 'Pectoral medio', secondaryMuscles: ['Tríceps', 'Deltoide anterior'] },
+        cable_fly: { primaryMuscle: 'Pectoral mayor', secondaryMuscles: ['Deltoide anterior'] },
+        dips: { primaryMuscle: 'Pectoral inferior', secondaryMuscles: ['Tríceps', 'Deltoide anterior'] },
+        french_press: { primaryMuscle: 'Tríceps (cabeza larga)', secondaryMuscles: ['Antebrazo'] },
+        tricep_pushdown: { primaryMuscle: 'Tríceps (cabeza lateral)', secondaryMuscles: ['Antebrazo', 'Core'] },
+        lat_pulldown: { primaryMuscle: 'Dorsal ancho', secondaryMuscles: ['Bíceps', 'Romboides'] },
+        tbar_row: { primaryMuscle: 'Espalda media / Romboides', secondaryMuscles: ['Dorsal ancho', 'Bíceps'] },
+        seated_row: { primaryMuscle: 'Dorsal y espalda media', secondaryMuscles: ['Bíceps', 'Deltoide posterior'] },
+        cable_pullover: { primaryMuscle: 'Dorsal ancho', secondaryMuscles: ['Tríceps (cabeza larga)', 'Core'] },
+        incline_curl: { primaryMuscle: 'Bíceps (cabeza larga)', secondaryMuscles: ['Braquial', 'Antebrazo'] },
+        bicep_curl: { primaryMuscle: 'Bíceps braquial', secondaryMuscles: ['Braquiorradial', 'Antebrazo'] },
+        leg_press_high: { primaryMuscle: 'Cuádriceps', secondaryMuscles: ['Glúteo mayor', 'Isquiotibiales'] },
+        hack_squat: { primaryMuscle: 'Cuádriceps', secondaryMuscles: ['Glúteo mayor', 'Core'] },
+        leg_extension: { primaryMuscle: 'Cuádriceps (recto femoral)', secondaryMuscles: ['Vasto interno/externo'] },
+        leg_curl_seated: { primaryMuscle: 'Isquiotibiales', secondaryMuscles: ['Gemelos'] },
+        hip_thrust: { primaryMuscle: 'Glúteo mayor', secondaryMuscles: ['Isquiotibiales', 'Cuádriceps'] },
+        rdl: { primaryMuscle: 'Isquiotibiales', secondaryMuscles: ['Glúteo mayor', 'Erectores lumbares'] },
+        abductor_glute: { primaryMuscle: 'Glúteo medio', secondaryMuscles: ['Glúteo mayor'] },
+        calf_press: { primaryMuscle: 'Gemelos (gastrocnemio)', secondaryMuscles: ['Sóleo'] },
+        calf_seated: { primaryMuscle: 'Sóleo', secondaryMuscles: ['Gastrocnemio'] },
+        shoulder_press: { primaryMuscle: 'Deltoide anterior y medio', secondaryMuscles: ['Tríceps', 'Trapecio'] },
+        lateral_raise: { primaryMuscle: 'Deltoide lateral', secondaryMuscles: ['Trapecio superior'] },
+        cable_lateral_raise: { primaryMuscle: 'Deltoide lateral', secondaryMuscles: ['Trapecio'] },
+        reverse_fly: { primaryMuscle: 'Deltoide posterior', secondaryMuscles: ['Romboides', 'Trapecio medio'] },
+        shrugs: { primaryMuscle: 'Trapecio superior', secondaryMuscles: ['Antebrazo'] },
+        ab_crunch: { primaryMuscle: 'Recto abdominal', secondaryMuscles: ['Oblicuos'] },
+        plank_pallof: { primaryMuscle: 'Core / Transverso', secondaryMuscles: ['Oblicuos', 'Glúteo'] },
+        bike_cardio: { primaryMuscle: 'Cuádriceps y cardio', secondaryMuscles: ['Gemelos', 'Glúteo'] }
+      };
+
+      function ExerciseDiagram({ type, mini = false }) {
+        const [mode, setMode] = useState(mini ? 'start' : 'animate');
+        const [viewMode, setViewMode] = useState('dual');
+        const [speed, setSpeed] = useState(1);
+        const [showMuscles, setShowMuscles] = useState(true);
+        const [t, setT] = useState(0);
+        const [phaseLabel, setPhaseLabel] = useState('Posición inicial');
+        const [muscleState, setMuscleState] = useState('En estiramiento');
+        const rafRef = useRef(null);
+        const startTimeRef = useRef(null);
+
+        const muscleMeta = MUSCLE_INFO[type] || {
+          primaryMuscle: 'Grupo principal',
+          secondaryMuscles: ['Sinergistas']
+        };
+        const secondViewLabel = SECOND_VIEW_LABELS[type] || 'VISTA FRONTAL';
+
+        useEffect(() => {
+          if (mini) {
+            setT(0.45);
+            return;
+          }
+          if (mode === 'start') {
+            cancelAnimationFrame(rafRef.current);
+            setT(0);
+            setPhaseLabel('Posición inicial');
+            setMuscleState('En estiramiento');
+            return;
+          }
+          if (mode === 'end') {
+            cancelAnimationFrame(rafRef.current);
+            setT(1);
+            setPhaseLabel('Pausa pico');
+            setMuscleState('Máxima tensión');
+            return;
+          }
+
+          const cycleMs = 3200 / speed;
+          startTimeRef.current = performance.now();
+
+          const tick = (now) => {
+            const elapsed = (now - startTimeRef.current) % cycleMs;
+            const p = elapsed / cycleMs;
+            let val = 0;
+
+            if (p < 0.12) {
+              val = 0;
+              setPhaseLabel('Posición inicial');
+              setMuscleState('En estiramiento');
+            } else if (p < 0.48) {
+              const sub = (p - 0.12) / 0.36;
+              val = 0.5 - 0.5 * Math.cos(sub * Math.PI);
+              setPhaseLabel('Contracción');
+              setMuscleState('En contracción');
+            } else if (p < 0.62) {
+              val = 1;
+              setPhaseLabel('Pausa pico');
+              setMuscleState('Máxima tensión');
+            } else {
+              const sub = (p - 0.62) / 0.38;
+              val = 0.5 + 0.5 * Math.cos(sub * Math.PI);
+              setPhaseLabel('Bajada controlada');
+              setMuscleState('En estiramiento');
+            }
+
+            setT(val);
+            rafRef.current = requestAnimationFrame(tick);
+          };
+
+          rafRef.current = requestAnimationFrame(tick);
+          return () => cancelAnimationFrame(rafRef.current);
+        }, [mode, speed, mini]);
+
+        const palette = {
+          accent: '#10b981',
+          primary: showMuscles ? '#f43f5e' : '#cbd5e1',
+          secondary: showMuscles ? '#f59e0b' : '#cbd5e1',
+          pOpacity: showMuscles ? 0.45 + 0.55 * t : 0.9,
+          sOpacity: showMuscles ? 0.35 + 0.28 * t : 0.75,
+          pFilter: showMuscles ? 'url(#muscle-glow)' : undefined,
+          amber: '#f59e0b',
+          body: '#cbd5e1',
+          limbBack: '#94a3b8',
+          equip: '#475569',
+          equipLight: '#64748b',
+          plate: '#334155'
+        };
+
+        const renderSideView = () => {
+          const { accent, primary, secondary, pOpacity, sOpacity, pFilter, amber, body, limbBack, equip, equipLight, plate } = palette;
+
+          switch (type) {
+            case 'incline_press': {
+              const shoulder = { x: 96, y: 77 };
+              const hip = { x: 72, y: 101 };
+              const knee = { x: 50, y: 104 };
+              const ankle = { x: 43, y: 126 };
+              const hand = lerpPt({ x: 90, y: 74 }, { x: 94, y: 36 }, t);
+              const elbow = solveIK(shoulder, hand, 22, 21, -1);
+              return (
+                <g>
+                  <line x1="34" y1="128" x2="128" y2="128" stroke={plate} strokeWidth="4" strokeLinecap="round" />
+                  <line x1="48" y1="128" x2="48" y2="108" stroke={equip} strokeWidth="5" />
+                  <line x1="96" y1="128" x2="96" y2="85" stroke={equip} strokeWidth="5" />
+                  <line x1="44" y1="108" x2="72" y2="108" stroke={equipLight} strokeWidth="7" strokeLinecap="round" />
+                  <line x1="72" y1="108" x2="112" y2="74" stroke={equipLight} strokeWidth="7" strokeLinecap="round" />
+                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
+                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
+                  <AnatomicHead cx={114} cy={63} facing="up-right" r={6.8} />
+                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.28} normalOffset={-5} rx={9} ry={5} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <circle cx={shoulder.x + 2} cy={shoulder.y - 2} r={5} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
+                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-2} rx={8} ry={3.2} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  <rect x={hand.x - 10} y={hand.y - 4.5} width="20" height="9" rx="3" fill={accent} stroke="#0f172a" strokeWidth="1.2" />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                  <JointDot p={hip} />
+                  <JointDot p={knee} />
+                  <path d="M134 82 L134 36" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
+                </g>
+              );
+            }
+
+            case 'chest_press_machine':
+            case 'cable_fly': {
+              const shoulder = { x: 64, y: 66 };
+              const hip = { x: 62, y: 95 };
+              const knee = { x: 88, y: 95 };
+              const ankle = { x: 94, y: 126 };
+              const hand = lerpPt({ x: 82, y: 72 }, { x: 118, y: 69 }, t);
+              const elbow = solveIK(shoulder, hand, 23, 22, 1);
+              return (
+                <g>
+                  <rect x="40" y="34" width="9" height="94" rx="3" fill={equip} />
+                  <line x1="48" y1="100" x2="88" y2="100" stroke={equipLight} strokeWidth="7" strokeLinecap="round" />
+                  <line x1="52" y1="54" x2="52" y2="96" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
+                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
+                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
+                  <AnatomicHead cx={64} cy={47} facing="right" />
+                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.32} normalOffset={-5} rx={9} ry={5.2} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
+                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={2} rx={8} ry={3} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  {type === 'cable_fly' ? (
+                    <line x1="44" y1="68" x2={hand.x} y2={hand.y} stroke={accent} strokeWidth="1.8" strokeDasharray="3 2" />
+                  ) : (
+                    <line x1={hand.x} y1="52" x2={hand.x} y2="86" stroke={equipLight} strokeWidth="4.5" strokeLinecap="round" />
+                  )}
+                  <circle cx={hand.x} cy={hand.y} r="4.2" fill={accent} />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                  <JointDot p={hip} />
+                  <path d="M88 50 L124 50" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
+                </g>
+              );
+            }
+
+            case 'dips': {
+              const yOff = lerp(14, -4, t);
+              const shoulder = { x: 84, y: 54 + yOff };
+              const hip = { x: 70, y: 84 + yOff };
+              const knee = { x: 68, y: 108 + yOff };
+              const hand = { x: 84, y: 88 };
+              const elbow = solveIK(shoulder, hand, 22, 20, -1);
+              return (
+                <g>
+                  <line x1="42" y1="88" x2="120" y2="88" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
+                  <line x1="48" y1="88" x2="48" y2="128" stroke={equip} strokeWidth="5" />
+                  <line x1="114" y1="88" x2="114" y2="128" stroke={equip} strokeWidth="5" />
+                  <TaperedLimb p1={hip} p2={knee} w1={9.5} w2={7} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
+                  <AnatomicHead cx={88} cy={40 + yOff} facing="right" />
+                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.35} normalOffset={-5} rx={8.5} ry={5} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
+                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-2} rx={8} ry={3.2} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  <circle cx={hand.x} cy={hand.y} r="4.2" fill={accent} />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                  <path d="M128 84 L128 42" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
+                </g>
+              );
+            }
+
+            case 'tricep_pushdown': {
+              const shoulder = { x: 60, y: 54 };
+              const hip = { x: 62, y: 88 };
+              const knee = { x: 62, y: 108 };
+              const ankle = { x: 60, y: 126 };
+              const elbow = { x: 65, y: 76 };
+              const ang = lerp(-20, 72, t) * (Math.PI / 180);
+              const hand = { x: elbow.x + Math.cos(ang) * 23, y: elbow.y + Math.sin(ang) * 23 };
+              return (
+                <g>
+                  <rect x="122" y="16" width="8" height="112" rx="2" fill={equip} />
+                  <line x1="124" y1="20" x2="90" y2="20" stroke={equipLight} strokeWidth="5" />
+                  <line x1="92" y1="20" x2={hand.x} y2={hand.y} stroke={accent} strokeWidth="2" strokeDasharray="3 2" />
+                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
+                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
+                  <AnatomicHead cx={60} cy={38} facing="right" />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
+                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-3} rx={9} ry={4} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  <MuscleBelly p1={elbow} p2={hand} tPos={0.45} normalOffset={0} rx={7} ry={2.5} fill={secondary} opacity={sOpacity} />
+                  <circle cx={hand.x} cy={hand.y} r="4.5" fill={accent} />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                  <path d="M106 66 L106 102" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
+                </g>
+              );
+            }
+
+            case 'french_press': {
+              const shoulder = { x: 66, y: 90 };
+              const hip = { x: 102, y: 94 };
+              const knee = { x: 118, y: 100 };
+              const ankle = { x: 122, y: 126 };
+              const elbow = { x: 56, y: 66 };
+              const ang = lerp(165, 275, t) * (Math.PI / 180);
+              const hand = { x: elbow.x + Math.cos(ang) * 24, y: elbow.y + Math.sin(ang) * 24 };
+              return (
+                <g>
+                  <rect x="34" y="102" width="90" height="7" rx="3" fill={equipLight} />
+                  <line x1="46" y1="109" x2="46" y2="128" stroke={equip} strokeWidth="5" />
+                  <line x1="112" y1="109" x2="112" y2="128" stroke={equip} strokeWidth="5" />
+                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
+                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
+                  <AnatomicHead cx={44} cy={90} facing="up-right" r={6.8} />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
+                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-3} rx={9} ry={4} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  <rect x={hand.x - 8} y={hand.y - 4} width="16" height="8" rx="2.5" fill={accent} />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                </g>
+              );
+            }
+
+            case 'lat_pulldown': {
+              const shoulder = { x: 72, y: 64 };
+              const hip = { x: 72, y: 96 };
+              const knee = { x: 96, y: 96 };
+              const ankle = { x: 100, y: 126 };
+              const hand = lerpPt({ x: 86, y: 30 }, { x: 84, y: 62 }, t);
+              const elbow = solveIK(shoulder, hand, 22, 21, 1);
+              return (
+                <g>
+                  <rect x="122" y="16" width="8" height="112" rx="2" fill={equip} />
+                  <line x1="124" y1="20" x2="82" y2="20" stroke={equipLight} strokeWidth="5" />
+                  <line x1="86" y1="20" x2={hand.x} y2={hand.y} stroke={accent} strokeWidth="2" strokeDasharray="3 2" />
+                  <line x1="54" y1="100" x2="96" y2="100" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
+                  <circle cx="94" cy="92" r="5" fill={equip} />
+                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
+                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
+                  <AnatomicHead cx={74} cy={50} facing="right" />
+                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.5} normalOffset={5} rx={11} ry={5.5} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
+                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-2} rx={8} ry={3} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  <line x1={hand.x - 10} y1={hand.y} x2={hand.x + 10} y2={hand.y} stroke={accent} strokeWidth="4.5" strokeLinecap="round" />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                  <path d="M110 34 L110 70" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
+                </g>
+              );
+            }
+
+            case 'tbar_row':
+            case 'seated_row': {
+              const shoulder = { x: 72, y: 64 };
+              const hip = { x: 64, y: 96 };
+              const knee = { x: 92, y: 104 };
+              const ankle = { x: 100, y: 126 };
+              const hand = lerpPt({ x: 112, y: 74 }, { x: 76, y: 76 }, t);
+              const elbow = solveIK(shoulder, hand, 23, 22, 1);
+              return (
+                <g>
+                  <rect x="82" y="60" width="9" height="34" rx="3" fill={equipLight} />
+                  <line x1="42" y1="100" x2="104" y2="100" stroke={equip} strokeWidth="6" strokeLinecap="round" />
+                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
+                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
+                  <AnatomicHead cx={74} cy={48} facing="right" />
+                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.42} normalOffset={5} rx={11} ry={5.5} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
+                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-2} rx={8} ry={3} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  <circle cx={hand.x} cy={hand.y} r="4.5" fill={accent} />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                  <path d="M116 56 L84 56" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
+                </g>
+              );
+            }
+
+            case 'cable_pullover': {
+              const shoulder = { x: 70, y: 58 };
+              const hip = { x: 54, y: 86 };
+              const knee = { x: 58, y: 108 };
+              const ankle = { x: 54, y: 126 };
+              const ang = lerp(-24, 86, t) * (Math.PI / 180);
+              const hand = { x: shoulder.x + Math.cos(ang) * 42, y: shoulder.y + Math.sin(ang) * 42 };
+              const elbow = solveIK(shoulder, hand, 22, 22, 1);
+              return (
+                <g>
+                  <rect x="128" y="16" width="8" height="112" rx="2" fill={equip} />
+                  <line x1="128" y1="22" x2={hand.x} y2={hand.y} stroke={accent} strokeWidth="2" strokeDasharray="3 2" />
+                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
+                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
+                  <AnatomicHead cx={76} cy={46} facing="down-right" />
+                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.48} normalOffset={5} rx={11} ry={5} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
+                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={2} rx={8} ry={3} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  <circle cx={hand.x} cy={hand.y} r="4.5" fill={accent} />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                </g>
+              );
+            }
+
+            case 'incline_curl':
+            case 'bicep_curl': {
+              const isInc = type === 'incline_curl';
+              const shoulder = { x: isInc ? 72 : 70, y: 56 };
+              const hip = { x: isInc ? 58 : 70, y: 92 };
+              const knee = { x: isInc ? 78 : 70, y: 108 };
+              const ankle = { x: isInc ? 80 : 70, y: 126 };
+              const elbow = { x: isInc ? 68 : 72, y: 80 };
+              const ang = lerp(85, -38, t) * (Math.PI / 180);
+              const hand = { x: elbow.x + Math.cos(ang) * 24, y: elbow.y + Math.sin(ang) * 24 };
+              return (
+                <g>
+                  {isInc && (
+                    <>
+                      <line x1="36" y1="126" x2="108" y2="126" stroke={plate} strokeWidth="4" />
+                      <line x1="48" y1="126" x2="78" y2="56" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
+                    </>
+                  )}
+                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
+                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
+                  <AnatomicHead cx={74} cy={41} facing="right" />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
+                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-3} rx={9} ry={4.2} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  <MuscleBelly p1={elbow} p2={hand} tPos={0.45} normalOffset={0} rx={7} ry={2.6} fill={secondary} opacity={sOpacity} />
+                  <circle cx={hand.x} cy={hand.y} r="5.2" fill={accent} />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                </g>
+              );
+            }
+
+            case 'leg_press_high': {
+              const shoulder = { x: 48, y: 74 };
+              const hip = { x: 64, y: 108 };
+              const foot = lerpPt({ x: 102, y: 54 }, { x: 126, y: 36 }, t);
+              const knee = solveIK(hip, foot, 38, 36, -1);
+              return (
+                <g>
+                  <path d="M26 116 L64 116 L64 76" stroke={equipLight} strokeWidth="6" strokeLinecap="round" fill="none" />
+                  <line x1="74" y1="86" x2="136" y2="34" stroke={equip} strokeWidth="4" />
+                  <line x1={foot.x - 4} y1={foot.y - 14} x2={foot.x + 12} y2={foot.y + 26} stroke={equipLight} strokeWidth="7" strokeLinecap="round" />
+                  <rect x={foot.x - 4} y={foot.y - 8} width="8" height="16" rx="2.5" transform={`rotate(-24 ${foot.x} ${foot.y})`} fill={accent} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={11} fill={body} />
+                  <AnatomicHead cx={44} cy={64} facing="up-right" r={6.8} />
+                  <circle cx={hip.x} cy={hip.y} r={7.5} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={hip} p2={knee} w1={11} w2={8} fill={body} />
+                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={-3} rx={13} ry={5} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={knee} p2={foot} w1={7.5} w2={5} fill={body} />
+                  <JointDot p={hip} />
+                  <JointDot p={knee} ring={amber} />
+                  <text x="12" y="26" fill={amber} fontSize="8" fontWeight="700">PIES ALTOS · SIN BLOQUEAR</text>
+                </g>
+              );
+            }
+
+            case 'hack_squat': {
+              const drop = lerp(22, 0, t);
+              const shoulder = { x: 64 + drop * 0.4, y: 50 + drop };
+              const hip = { x: 76 + drop * 0.4, y: 80 + drop };
+              const foot = { x: 112, y: 122 };
+              const knee = solveIK(hip, foot, 32, 30, -1);
+              return (
+                <g>
+                  <line x1="46" y1="22" x2="94" y2="124" stroke={equip} strokeWidth="6" />
+                  <line x1="88" y1="124" x2="136" y2="124" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
+                  <AnatomicHead cx={shoulder.x + 2} cy={shoulder.y - 12} facing="right" />
+                  <circle cx={hip.x - 2} cy={hip.y} r={7} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={hip} p2={knee} w1={10.5} w2={8} fill={body} />
+                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={-3} rx={12} ry={4.8} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={knee} p2={foot} w1={7.5} w2={5} fill={body} />
+                  <JointDot p={hip} />
+                  <JointDot p={knee} ring={amber} />
+                </g>
+              );
+            }
+
+            case 'leg_extension': {
+              const shoulder = { x: 54, y: 50 };
+              const hip = { x: 58, y: 86 };
+              const knee = { x: 92, y: 86 };
+              const ang = lerp(65, 5, t) * (Math.PI / 180);
+              const foot = { x: knee.x + Math.cos(ang) * 34, y: knee.y + Math.sin(ang) * 34 };
+              return (
+                <g>
+                  <path d="M38 46 L46 92 L90 92" stroke={equipLight} strokeWidth="6" strokeLinecap="round" fill="none" />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
+                  <AnatomicHead cx={52} cy={38} facing="right" />
+                  <TaperedLimb p1={hip} p2={knee} w1={11} w2={8} fill={body} />
+                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={-3.5} rx={13} ry={4.8} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <path d="M126 86 A34 34 0 0 1 108 116" fill="none" stroke={amber} strokeWidth="2" strokeDasharray="3 2" />
+                  <TaperedLimb p1={knee} p2={foot} w1={7.5} w2={5} fill={body} />
+                  <circle cx={foot.x} cy={foot.y} r="5.2" fill={amber} />
+                  <JointDot p={hip} />
+                  <JointDot p={knee} ring={amber} />
+                  <text x="94" y="34" fill={amber} fontSize="8" fontWeight="700">Rango 45°–60°</text>
+                </g>
+              );
+            }
+
+            case 'leg_curl_seated': {
+              const shoulder = { x: 54, y: 50 };
+              const hip = { x: 58, y: 86 };
+              const knee = { x: 92, y: 86 };
+              const ang = lerp(12, 82, t) * (Math.PI / 180);
+              const foot = { x: knee.x + Math.cos(ang) * 34, y: knee.y + Math.sin(ang) * 34 };
+              return (
+                <g>
+                  <path d="M38 46 L46 92 L90 92" stroke={equipLight} strokeWidth="6" strokeLinecap="round" fill="none" />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
+                  <AnatomicHead cx={52} cy={38} facing="right" />
+                  <TaperedLimb p1={hip} p2={knee} w1={11} w2={8} fill={body} />
+                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={4} rx={13} ry={4.2} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={knee} p2={foot} w1={7.5} w2={5} fill={body} />
+                  <MuscleBelly p1={knee} p2={foot} tPos={0.4} normalOffset={3} rx={9} ry={3} fill={secondary} opacity={sOpacity} />
+                  <circle cx={foot.x} cy={foot.y} r="5.2" fill={accent} />
+                  <JointDot p={hip} />
+                  <JointDot p={knee} />
+                </g>
+              );
+            }
+
+            case 'hip_thrust': {
+              const shoulder = { x: 50, y: 86 };
+              const hip = { x: 84, y: lerp(112, 90, t) };
+              const foot = { x: 116, y: 126 };
+              const knee = solveIK(hip, foot, 32, 32, -1);
+              return (
+                <g>
+                  <rect x="26" y="88" width="24" height="38" rx="4" fill={equipLight} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={11} fill={body} />
+                  <AnatomicHead cx={44} cy={lerp(78, 72, t)} facing="right" />
+                  <ellipse cx={hip.x - 2} cy={hip.y + 1} rx="11" ry="8" fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <rect x={hip.x - 6} y={hip.y - 12} width="12" height="9" rx="2.5" fill="#f8fafc" />
+                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={body} />
+                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={3.5} rx={10} ry={3.2} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={knee} p2={foot} w1={7} w2={5} fill={limbBack} />
+                  <JointDot p={hip} />
+                  <JointDot p={knee} />
+                  <path d="M84 70 L84 44" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
+                </g>
+              );
+            }
+
+            case 'rdl': {
+              const torsoAngle = lerp(58, 5, t) * (Math.PI / 180);
+              const hip = { x: lerp(62, 76, t), y: 82 };
+              const shoulder = { x: hip.x + Math.sin(torsoAngle) * 38, y: hip.y - Math.cos(torsoAngle) * 38 };
+              const foot = { x: 78, y: 126 };
+              const knee = solveIK(hip, foot, 24, 24, -1);
+              const hand = { x: shoulder.x - 2, y: lerp(108, 86, t) };
+              return (
+                <g>
+                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
+                  <AnatomicHead cx={shoulder.x + 2} cy={shoulder.y - 9} facing="right" />
+                  <circle cx={hip.x - 2} cy={hip.y} r={7} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={hip} p2={knee} w1={10.5} w2={8} fill={body} />
+                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={4} rx={10} ry={4} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={knee} p2={foot} w1={7} w2={5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hand} w1={6} w2={4.5} fill={limbBack} />
+                  <circle cx={hand.x} cy={hand.y} r="5.2" fill={accent} />
+                  <JointDot p={hip} />
+                  <JointDot p={knee} ring={amber} />
+                </g>
+              );
+            }
+
+            case 'shoulder_press': {
+              const shoulder = { x: 76, y: 58 };
+              const hip = { x: 74, y: 94 };
+              const knee = { x: 96, y: 98 };
+              const ankle = { x: 98, y: 126 };
+              const hand = lerpPt({ x: 80, y: 54 }, { x: 78, y: 20 }, t);
+              const elbow = solveIK(shoulder, hand, 20, 20, -1);
+              return (
+                <g>
+                  <line x1="60" y1="48" x2="62" y2="98" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
+                  <line x1="58" y1="98" x2="94" y2="98" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
+                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
+                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
+                  <AnatomicHead cx={76} cy={43} facing="right" />
+                  <circle cx={shoulder.x} cy={shoulder.y} r={7.2} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
+                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={2} rx={8} ry={3} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  <rect x={hand.x - 8} y={hand.y - 4} width="16" height="8" rx="2.5" fill={accent} />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                </g>
+              );
+            }
+
+            case 'lateral_raise':
+            case 'cable_lateral_raise': {
+              const shoulder = { x: 72, y: 54 };
+              const hip = { x: 70, y: 90 };
+              const ankle = { x: 70, y: 126 };
+              const ang = lerp(82, 8, t) * (Math.PI / 180);
+              const hand = { x: shoulder.x + Math.cos(ang) * 32, y: shoulder.y + Math.sin(ang) * 32 };
+              const elbow = solveIK(shoulder, hand, 18, 17, 1);
+              return (
+                <g>
+                  <TaperedLimb p1={hip} p2={ankle} w1={10} w2={5.5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
+                  <AnatomicHead cx={72} cy={38} facing="right" />
+                  <circle cx={shoulder.x} cy={shoulder.y} r={7.5} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7} w2={5.5} fill={body} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  <circle cx={hand.x} cy={hand.y} r="4.5" fill={accent} />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                </g>
+              );
+            }
+
+            case 'reverse_fly': {
+              const shoulder = { x: 88, y: 74 };
+              const hip = { x: 66, y: 100 };
+              const hand = lerpPt({ x: 96, y: 110 }, { x: 118, y: 74 }, t);
+              const elbow = solveIK(shoulder, hand, 20, 19, -1);
+              return (
+                <g>
+                  <line x1="40" y1="124" x2="112" y2="124" stroke={plate} strokeWidth="4" />
+                  <line x1="54" y1="124" x2="94" y2="76" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
+                  <AnatomicHead cx={98} cy={62} facing="down-right" r={6.8} />
+                  <circle cx={shoulder.x - 2} cy={shoulder.y - 2} r={7.2} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.35} normalOffset={-4} rx={8} ry={4} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={7} w2={5.5} fill={body} />
+                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
+                  <circle cx={hand.x} cy={hand.y} r="4.5" fill={accent} />
+                  <JointDot p={shoulder} />
+                  <JointDot p={elbow} />
+                </g>
+              );
+            }
+
+            case 'calf_press':
+            case 'calf_seated': {
+              const heelY = lerp(112, 92, t);
+              const knee = { x: 68, y: 42 };
+              const ankle = { x: 68, y: heelY };
+              const toe = { x: 98, y: 104 };
+              return (
+                <g>
+                  <line x1="34" y1="118" x2="126" y2="118" stroke={equipLight} strokeWidth="5" />
+                  <rect x="88" y="104" width="24" height="14" rx="2.5" fill={equip} />
+                  <TaperedLimb p1={knee} p2={ankle} w1={11} w2={7} fill={body} />
+                  <MuscleBelly p1={knee} p2={ankle} tPos={0.42} normalOffset={5} rx={15} ry={5.5} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <TaperedLimb p1={ankle} p2={toe} w1={7} w2={5} fill={body} />
+                  <JointDot p={ankle} />
+                  <path d="M122 106 L122 72" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
+                </g>
+              );
+            }
+
+            default: {
+              const shoulder = { x: 52, y: 86 };
+              const hip = { x: 94, y: 88 };
+              const foot = { x: 128, y: 108 };
+              const elbow = { x: 48, y: 108 };
+              return (
+                <g>
+                  <line x1="20" y1="114" x2="140" y2="114" stroke={equip} strokeWidth="4" strokeLinecap="round" />
+                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
+                  <AnatomicHead cx={42} cy={78} facing="down-right" r={6.8} />
+                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.55} normalOffset={4} rx={14} ry={5} fill={primary} opacity={pOpacity} filter={pFilter} />
+                  <circle cx={hip.x} cy={hip.y} r={6.5} fill={secondary} opacity={sOpacity} />
+                  <TaperedLimb p1={hip} p2={foot} w1={9} w2={5.5} fill={limbBack} />
+                  <TaperedLimb p1={shoulder} p2={elbow} w1={6.5} w2={4.5} fill={limbBack} />
+                  <JointDot p={shoulder} />
+                  <JointDot p={hip} />
+                </g>
+              );
+            }
+          }
+        };
+
+        const renderSecondView = () => {
+          const { accent, primary, secondary, pOpacity, sOpacity, pFilter, amber, body, limbBack } = palette;
+          const isPosterior = Boolean(SECOND_VIEW_LABELS[type]);
+
+          if (['incline_press', 'chest_press_machine', 'cable_fly', 'dips'].includes(type)) {
+            const shL = { x: 64, y: 58 };
+            const shR = { x: 96, y: 58 };
+            const handL = lerpPt({ x: 36, y: 68 }, { x: 66, y: 54 }, t);
+            const handR = lerpPt({ x: 124, y: 68 }, { x: 94, y: 54 }, t);
+            const elL = solveIK(shL, handL, 20, 19, 1);
+            const elR = solveIK(shR, handR, 20, 19, -1);
+            return (
+              <g>
+                <AnatomicHead cx={80} cy={40} facing="front" />
+                <rect x="64" y="52" width="32" height="38" rx="9" fill={body} />
+                <path d="M65 56 Q80 68 95 56 L95 72 Q80 80 65 72 Z" fill={primary} opacity={pOpacity} filter={pFilter} />
+                <circle cx={shL.x} cy={shL.y} r="5" fill={secondary} opacity={sOpacity} />
+                <circle cx={shR.x} cy={shR.y} r="5" fill={secondary} opacity={sOpacity} />
+                <TaperedLimb p1={shL} p2={elL} w1={7} w2={5.5} fill={body} />
+                <TaperedLimb p1={elL} p2={handL} w1={5.5} w2={4} fill={body} />
+                <TaperedLimb p1={shR} p2={elR} w1={7} w2={5.5} fill={body} />
+                <TaperedLimb p1={elR} p2={handR} w1={5.5} w2={4} fill={body} />
+                <circle cx={handL.x} cy={handL.y} r="4.5" fill={accent} />
+                <circle cx={handR.x} cy={handR.y} r="4.5" fill={accent} />
+                <JointDot p={elL} />
+                <JointDot p={elR} />
+                <text x="80" y="122" textAnchor="middle" fill="#94a3b8" fontSize="8" fontWeight="700">Codos 45°–60° (no en T)</text>
+              </g>
+            );
+          }
+
+          if (['lat_pulldown', 'tbar_row', 'seated_row', 'cable_pullover', 'reverse_fly'].includes(type)) {
+            const shL = { x: 64, y: 56 };
+            const shR = { x: 96, y: 56 };
+            const isVertical = type === 'lat_pulldown';
+            const handL = isVertical ? lerpPt({ x: 38, y: 26 }, { x: 46, y: 56 }, t) : lerpPt({ x: 44, y: 74 }, { x: 52, y: 66 }, t);
+            const handR = isVertical ? lerpPt({ x: 122, y: 26 }, { x: 114, y: 56 }, t) : lerpPt({ x: 116, y: 74 }, { x: 108, y: 66 }, t);
+            const elL = solveIK(shL, handL, 21, 20, -1);
+            const elR = solveIK(shR, handR, 21, 20, 1);
+            return (
+              <g>
+                <AnatomicHead cx={80} cy={38} facing="back" />
+                <path d="M62 52 L98 52 L92 92 L68 92 Z" fill={body} />
+                <path d="M64 56 L80 64 L76 88 L68 86 Z" fill={primary} opacity={pOpacity} filter={pFilter} />
+                <path d="M96 56 L80 64 L84 88 L92 86 Z" fill={primary} opacity={pOpacity} filter={pFilter} />
+                <TaperedLimb p1={shL} p2={elL} w1={7} w2={5.5} fill={body} />
+                <TaperedLimb p1={elL} p2={handL} w1={5.5} w2={4} fill={body} />
+                <TaperedLimb p1={shR} p2={elR} w1={7} w2={5.5} fill={body} />
+                <TaperedLimb p1={elR} p2={handR} w1={5.5} w2={4} fill={body} />
+                {isVertical && <line x1={handL.x - 6} y1={handL.y} x2={handR.x + 6} y2={handR.y} stroke={accent} strokeWidth="4" strokeLinecap="round" />}
+                {!isVertical && (
+                  <>
+                    <circle cx={handL.x} cy={handL.y} r="4.5" fill={accent} />
+                    <circle cx={handR.x} cy={handR.y} r="4.5" fill={accent} />
+                  </>
+                )}
+                <JointDot p={elL} />
+                <JointDot p={elR} />
+                <text x="80" y="122" textAnchor="middle" fill="#94a3b8" fontSize="8" fontWeight="700">Escápulas deprimidas</text>
+              </g>
+            );
+          }
+
+          if (['leg_press_high', 'hack_squat', 'leg_extension', 'leg_curl_seated', 'hip_thrust', 'rdl', 'abductor_glute', 'calf_press', 'calf_seated'].includes(type)) {
+            const spread = type === 'abductor_glute' ? lerp(8, 26, t) : 14;
+            const kneeY = lerp(88, 78, t);
+            const hipL = { x: 70, y: 66 };
+            const hipR = { x: 90, y: 66 };
+            const kneeL = { x: 68 - spread * 0.4, y: kneeY };
+            const kneeR = { x: 92 + spread * 0.4, y: kneeY };
+            const footL = { x: 64 - spread * 0.6, y: 118 };
+            const footR = { x: 96 + spread * 0.6, y: 118 };
+            return (
+              <g>
+                <AnatomicHead cx={80} cy={30} facing={isPosterior ? 'back' : 'front'} r={6.5} />
+                <rect x="66" y="40" width="28" height="28" rx="7" fill={body} />
+                <TaperedLimb p1={hipL} p2={kneeL} w1={10} w2={7.5} fill={body} />
+                <TaperedLimb p1={hipR} p2={kneeR} w1={10} w2={7.5} fill={body} />
+                <MuscleBelly p1={hipL} p2={kneeL} tPos={0.5} rx={11} ry={4.5} fill={primary} opacity={pOpacity} filter={pFilter} />
+                <MuscleBelly p1={hipR} p2={kneeR} tPos={0.5} rx={11} ry={4.5} fill={primary} opacity={pOpacity} filter={pFilter} />
+                <TaperedLimb p1={kneeL} p2={footL} w1={7} w2={5} fill={limbBack} />
+                <TaperedLimb p1={kneeR} p2={footR} w1={7} w2={5} fill={limbBack} />
+                <JointDot p={kneeL} ring={amber} />
+                <JointDot p={kneeR} />
+                <text x="80" y="132" textAnchor="middle" fill={amber} fontSize="7.8" fontWeight="700">Alineación rodilla-pie (10–15°)</text>
+              </g>
+            );
+          }
+
+          const shL = { x: 64, y: 54 };
+          const shR = { x: 96, y: 54 };
+          const isPress = type === 'shoulder_press';
+          const isLat = type === 'lateral_raise' || type === 'cable_lateral_raise';
+          const lift = type === 'shrugs' ? lerp(0, -8, t) : 0;
+          const handL = isPress
+            ? lerpPt({ x: 46, y: 48 }, { x: 54, y: 20 }, t)
+            : isLat
+            ? lerpPt({ x: 54, y: 90 }, { x: 30, y: 54 }, t)
+            : lerpPt({ x: 56, y: 92 + lift }, { x: 58, y: 62 + lift }, t);
+          const handR = isPress
+            ? lerpPt({ x: 114, y: 48 }, { x: 106, y: 20 }, t)
+            : isLat
+            ? lerpPt({ x: 106, y: 90 }, { x: 130, y: 54 }, t)
+            : lerpPt({ x: 104, y: 92 + lift }, { x: 102, y: 62 + lift }, t);
+          const elL = solveIK(shL, handL, 20, 19, 1);
+          const elR = solveIK(shR, handR, 20, 19, -1);
+
+          return (
+            <g>
+              <AnatomicHead cx={80} cy={36} facing="front" />
+              <rect x="66" y="48" width="28" height="40" rx="8" fill={body} />
+              <circle cx={shL.x} cy={shL.y + lift} r="7" fill={primary} opacity={pOpacity} filter={pFilter} />
+              <circle cx={shR.x} cy={shR.y + lift} r="7" fill={primary} opacity={pOpacity} filter={pFilter} />
+              <TaperedLimb p1={shL} p2={elL} w1={7} w2={5.5} fill={body} />
+              <TaperedLimb p1={elL} p2={handL} w1={5.5} w2={4} fill={body} />
+              <TaperedLimb p1={shR} p2={elR} w1={7} w2={5.5} fill={body} />
+              <TaperedLimb p1={elR} p2={handR} w1={5.5} w2={4} fill={body} />
+              <circle cx={handL.x} cy={handL.y} r="4.5" fill={accent} />
+              <circle cx={handR.x} cy={handR.y} r="4.5" fill={accent} />
+              <JointDot p={elL} />
+              <JointDot p={elR} />
+              <text x="80" y="122" textAnchor="middle" fill="#94a3b8" fontSize="8" fontWeight="700">Simetría y plano escapular</text>
+            </g>
+          );
+        };
+
+        const renderSvgDefs = () => (
+          <defs>
+            <marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#10b981" />
+            </marker>
+            <filter id="muscle-glow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="2.6" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+        );
+
+        if (mini) {
+          return (
+            <div className="w-20 h-20 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0 overflow-hidden">
+              <svg viewBox="0 0 160 140" className="w-full h-full">
+                {renderSvgDefs()}
+                {renderSideView()}
+              </svg>
+            </div>
+          );
+        }
+
+        return (
+          <div className="rounded-2xl bg-[#0b0f14] border border-slate-800 overflow-hidden">
+            <div className="px-2.5 py-2 bg-slate-950/90 border-b border-slate-800/80 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+                {[
+                  { id: 'dual', label: 'Doble vista' },
+                  { id: 'side', label: 'Lateral' },
+                  { id: 'front', label: secondViewLabel === 'VISTA POSTERIOR' ? 'Posterior' : 'Frontal' }
+                ].map((v) => (
+                  <button
+                    key={v.id}
+                    onClick={() => setViewMode(v.id)}
+                    className={`px-2 py-1 rounded-md text-[10px] font-bold transition-all ${
+                      viewMode === v.id ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+                    }`}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 shrink-0">
+                {phaseLabel}
+              </span>
+            </div>
+
+            <div className={`grid ${viewMode === 'dual' ? 'grid-cols-2 divide-x divide-slate-800/80' : 'grid-cols-1'}`}>
+              {(viewMode === 'dual' || viewMode === 'side') && (
+                <div className="relative h-52 sm:h-60 flex items-center justify-center">
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-[9px] font-extrabold tracking-wider text-slate-300">
+                    VISTA LATERAL
+                  </span>
+                  <svg viewBox="0 0 160 140" className="w-full h-full max-w-[300px] pt-3">
+                    {renderSvgDefs()}
+                    {renderSideView()}
+                  </svg>
+                </div>
+              )}
+
+              {(viewMode === 'dual' || viewMode === 'front') && (
+                <div className="relative h-52 sm:h-60 flex items-center justify-center">
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-[9px] font-extrabold tracking-wider text-sky-300">
+                    {secondViewLabel}
+                  </span>
+                  <svg viewBox="0 0 160 140" className="w-full h-full max-w-[300px] pt-3">
+                    {renderSvgDefs()}
+                    {renderSecondView()}
+                  </svg>
+                </div>
+              )}
+            </div>
+
+            <div className="px-3 py-2 bg-slate-950/90 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  {showMuscles && (
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+                  )}
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500" />
+                </span>
+                <span className="font-extrabold text-rose-300 truncate">{muscleMeta.primaryMuscle}</span>
+                <span className="px-1.5 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-200 shrink-0">
+                  {muscleState}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 text-[10px] text-amber-300/90">
+                <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                <span className="font-semibold truncate">Sec: {muscleMeta.secondaryMuscles.join(', ')}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 p-2.5 bg-slate-900/90 border-t border-slate-800">
+              <button
+                onClick={() => setMode('start')}
+                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                  mode === 'start' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'
+                }`}
+              >
+                Inicio
+              </button>
+              <button
+                onClick={() => setMode('end')}
+                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                  mode === 'end' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'
+                }`}
+              >
+                Fin
+              </button>
+              <button
+                onClick={() => setMode((m) => (m === 'animate' ? 'start' : 'animate'))}
+                className={`flex-[1.2] py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                  mode === 'animate' ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20' : 'bg-slate-800 text-slate-300'
+                }`}
+              >
+                {mode === 'animate' ? '⏸ Pausar' : '▶ Animar'}
+              </button>
+              <button
+                onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
+                className="px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-950 border border-slate-700 text-emerald-400 active:scale-95"
+              >
+                {speed}x
+              </button>
+              <button
+                onClick={() => setShowMuscles((v) => !v)}
+                className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
+                  showMuscles
+                    ? 'bg-rose-500/20 border-rose-500/40 text-rose-300'
+                    : 'bg-slate-950 border-slate-700 text-slate-400'
+                }`}
+              >
+                Músculos
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      // =======================================================================
+      // 4. COMPONENTE DE GRÁFICA LINEAL SVG (EVOLUCIÓN DE PESO)
+      // =======================================================================
+
+      function WeightProgressChart({ history }) {
+        if (!history || history.length === 0) {
+          return (
+            <div className="h-44 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col items-center justify-center text-center p-4">
+              <TrendingUp className="w-8 h-8 text-slate-600 mb-2" />
+              <p className="text-sm text-slate-400">Aún no hay registros para graficar.</p>
+              <p className="text-xs text-slate-500 mt-1">Guarda tu primera serie para ver tu evolución.</p>
+            </div>
+          );
+        }
+
+        const points = [...history]
+          .sort((a, b) => new Date(a.date) - new Date(b.date))
+          .slice(-10)
+          .map((entry) => ({
+            date: entry.date.slice(5, 10),
+            maxWeight: Math.max(...entry.sets.map((s) => Number(s.weight) || 0))
+          }));
+
+        const maxW = Math.max(...points.map((p) => p.maxWeight), 10);
+        const minW = Math.min(...points.map((p) => p.maxWeight), 0);
+        const range = Math.max(maxW - minW, 5);
+
+        const width = 320;
+        const height = 140;
+        const padX = 28;
+        const padY = 20;
+
+        const coords = points.map((p, i) => {
+          const x = points.length === 1 ? width / 2 : padX + (i / (points.length - 1)) * (width - padX * 2);
+          const y = height - padY - ((p.maxWeight - minW) / range) * (height - padY * 2);
+          return { ...p, x, y };
+        });
+
+        const polyline = coords.map((c) => `${c.x},${c.y}`).join(' ');
+
+        return (
+          <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-3">
+            <div className="flex items-center justify-between mb-2 px-1">
+              <span className="text-xs font-semibold text-slate-400">Evolución peso máximo (kg)</span>
+              <span className="text-xs font-bold text-emerald-400">PR: {maxW} kg</span>
+            </div>
+            <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-36">
+              <line x1={padX} y1={padY} x2={width - padX} y2={padY} stroke="#1e293b" strokeDasharray="3 3" />
+              <line x1={padX} y1={height - padY} x2={width - padX} y2={height - padY} stroke="#1e293b" />
+              {coords.length > 1 && (
+                <polyline
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={polyline}
+                />
+              )}
+              {coords.map((c, idx) => (
+                <g key={idx}>
+                  <circle cx={c.x} cy={c.y} r="4.5" fill="#10b981" stroke="#020617" strokeWidth="2" />
+                  <text x={c.x} y={c.y - 9} textAnchor="middle" fill="#e2e8f0" fontSize="9.5" fontWeight="700">
+                    {c.maxWeight}
+                  </text>
+                  <text x={c.x} y={height - 4} textAnchor="middle" fill="#64748b" fontSize="8.5">
+                    {c.date}
+                  </text>
+                </g>
+              ))}
+            </svg>
+          </div>
+        );
+      }
+
+      // =======================================================================
+      // 5. APLICACIÓN PRINCIPAL
+      // =======================================================================
+
+      function App() {
+        const [activeTab, setActiveTab] = useState('today');
+        const [selectedWeek, setSelectedWeek] = useState(1);
+        const [selectedDay, setSelectedDay] = useState(() => {
+          const jsDay = new Date().getDay();
+          return jsDay === 0 ? 7 : jsDay;
+        });
+
+        const [variantOverrides, setVariantOverrides] = useState({});
+        const [logs, setLogs] = useState({});
+        const [notes, setNotes] = useState({});
+        const [completedDays, setCompletedDays] = useState({});
+        const [settings, setSettings] = useState({
+          defaultRestSec: 90,
+          soundEnabled: true
+        });
+
+        const [activeExercise, setActiveExercise] = useState(null);
+        const [modalTab, setModalTab] = useState('sets');
+        const [draftSets, setDraftSets] = useState([]);
+        const [finishSummary, setFinishSummary] = useState(null);
+        const [selectedProgressExId, setSelectedProgressExId] = useState('d1_e1');
+        const [toast, setToast] = useState(null);
+        const [confirmReset, setConfirmReset] = useState(false);
+
+        const [restSecondsLeft, setRestSecondsLeft] = useState(0);
+        const [restRunning, setRestRunning] = useState(false);
+        const timerRef = useRef(null);
+        const fileInputRef = useRef(null);
+
+        const weekBlock = selectedWeek === 1 || selectedWeek === 3 ? 'A' : 'B';
+
+        const showToast = (message, tone = 'emerald') => {
+          setToast({ message, tone });
+          setTimeout(() => setToast(null), 2600);
+        };
+
+        // Cargar datos persistentes al arrancar
+        useEffect(() => {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed.logs) setLogs(parsed.logs);
+              if (parsed.notes) setNotes(parsed.notes);
+              if (parsed.completedDays) setCompletedDays(parsed.completedDays);
+              if (parsed.settings) setSettings((s) => ({ ...s, ...parsed.settings }));
+              if (parsed.selectedWeek) setSelectedWeek(parsed.selectedWeek);
+            }
+          } catch (e) {
+            // Fallback limpio
+          }
+        }, []);
+
+        // Guardar automáticamente en localStorage
+        useEffect(() => {
+          try {
+            localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({ logs, notes, completedDays, settings, selectedWeek })
+            );
+          } catch (e) {
+            // Ignorar si el almacenamiento está restringido
+          }
+        }, [logs, notes, completedDays, settings, selectedWeek]);
+
+        // Temporizador de descanso
+        useEffect(() => {
+          if (!restRunning || restSecondsLeft <= 0) {
+            clearInterval(timerRef.current);
+            return;
+          }
+          timerRef.current = setInterval(() => {
+            setRestSecondsLeft((prev) => {
+              if (prev <= 1) {
+                setRestRunning(false);
+                if (settings.soundEnabled) playBeepSound();
+                showToast('¡Descanso terminado! Siguiente serie', 'emerald');
+                return 0;
+              }
+              return prev - 1;
+            });
+          }, 1000);
+          return () => clearInterval(timerRef.current);
+        }, [restRunning, restSecondsLeft, settings.soundEnabled]);
+
+        const startRestTimer = (secs) => {
+          setRestSecondsLeft(secs || settings.defaultRestSec);
+          setRestRunning(true);
+        };
+
+        const getEffectiveBlock = (exId) => variantOverrides[exId] || weekBlock;
+
+        const getLastWeightForExercise = (ex) => {
+          const history = logs[ex.id];
+          if (history && history.length > 0) {
+            const last = history[history.length - 1];
+            const maxW = Math.max(...last.sets.map((s) => Number(s.weight) || 0));
+            if (maxW > 0) return `${maxW} kg`;
+          }
+          const blk = getEffectiveBlock(ex.id);
+          return blk === 'A' ? ex.variantA.ref : ex.variantB.ref;
+        };
+
+        const openExerciseModal = (ex) => {
+          setActiveExercise(ex);
+          setModalTab('sets');
+          const history = logs[ex.id];
+          const blk = getEffectiveBlock(ex.id);
+          const defaultW = blk === 'A' ? ex.variantA.defaultWeight : ex.variantB.defaultWeight;
+
+          if (history && history.length > 0) {
+            const lastSets = history[history.length - 1].sets;
+            setDraftSets(lastSets.map((s) => ({ weight: s.weight, reps: s.reps, done: false })));
+          } else {
+            setDraftSets(
+              Array.from({ length: ex.defaultSets }, () => ({
+                weight: defaultW,
+                reps: ex.defaultReps,
+                done: false
+              }))
+            );
+          }
+        };
+
+        const toggleDraftSetDone = (index) => {
+          setDraftSets((prev) =>
+            prev.map((s, i) => {
+              if (i !== index) return s;
+              const nextDone = !s.done;
+              if (nextDone) startRestTimer(settings.defaultRestSec);
+              return { ...s, done: nextDone };
+            })
+          );
+        };
+
+        const updateDraftSet = (index, field, deltaOrVal, isDelta = false) => {
+          setDraftSets((prev) =>
+            prev.map((s, i) => {
+              if (i !== index) return s;
+              const nextVal = isDelta ? Math.max(0, Number(s[field]) + deltaOrVal) : Math.max(0, Number(deltaOrVal) || 0);
+              return { ...s, [field]: Number(nextVal.toFixed(2)) };
+            })
+          );
+        };
+
+        const saveExerciseLog = () => {
+          if (!activeExercise) return;
+          const validSets = draftSets.filter((s) => s.weight >= 0 && s.reps > 0);
+          if (validSets.length === 0) {
+            showToast('Añade al menos una serie válida', 'amber');
+            return;
+          }
+          const entry = {
+            id: Date.now().toString(),
+            date: new Date().toISOString(),
+            variant: getEffectiveBlock(activeExercise.id),
+            sets: validSets.map((s) => ({ weight: s.weight, reps: s.reps }))
+          };
+          setLogs((prev) => ({
+            ...prev,
+            [activeExercise.id]: [...(prev[activeExercise.id] || []), entry]
+          }));
+          showToast('¡Pesos y series guardados!', 'emerald');
+          setActiveExercise(null);
+        };
+
+        const deleteHistoryEntry = (exId, entryId) => {
+          setLogs((prev) => ({
+            ...prev,
+            [exId]: (prev[exId] || []).filter((e) => e.id !== entryId)
+          }));
+          showToast('Registro eliminado', 'amber');
+        };
+
+        const finishTodayWorkout = () => {
+          const dayData = ROUTINE_DATA[selectedDay];
+          if (!dayData) return;
+          const todayKey = new Date().toISOString().slice(0, 10);
+          let volume = 0;
+          let setsCount = 0;
+          let prs = 0;
+
+          dayData.exercises.forEach((ex) => {
+            const h = logs[ex.id] || [];
+            const todayEntries = h.filter((e) => e.date.slice(0, 10) === todayKey);
+            todayEntries.forEach((entry) => {
+              entry.sets.forEach((s) => {
+                volume += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+                setsCount += 1;
+              });
+            });
+            if (todayEntries.length > 0 && h.length > todayEntries.length) {
+              const prevMax = Math.max(
+                ...h.filter((e) => e.date.slice(0, 10) !== todayKey).flatMap((e) => e.sets.map((s) => Number(s.weight) || 0))
+              );
+              const curMax = Math.max(...todayEntries.flatMap((e) => e.sets.map((s) => Number(s.weight) || 0)));
+              if (curMax > prevMax) prs += 1;
+            }
+          });
+
+          const summary = {
+            date: todayKey,
+            dayId: selectedDay,
+            title: dayData.title,
+            week: selectedWeek,
+            block: weekBlock,
+            volume: Math.round(volume),
+            setsCount,
+            prs
+          };
+
+          setCompletedDays((prev) => ({ ...prev, [todayKey]: summary }));
+          setFinishSummary(summary);
+        };
+
+        const allExercises = useMemo(() => {
+          const list = [];
+          Object.entries(ROUTINE_DATA).forEach(([dayId, d]) => {
+            d.exercises.forEach((ex) => list.push({ ...ex, dayId: Number(dayId), dayTitle: d.title }));
+          });
+          return list;
+        }, []);
+
+        const totalWorkouts = Object.keys(completedDays).length;
+
+        const exportBackupJSON = () => {
+          const blob = new Blob([JSON.stringify({ logs, notes, completedDays, settings }, null, 2)], {
+            type: 'application/json'
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `rutina-pro-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Copia de seguridad descargada', 'emerald');
+        };
+
+        const importBackupJSON = (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              if (parsed.logs) setLogs(parsed.logs);
+              if (parsed.notes) setNotes(parsed.notes);
+              if (parsed.completedDays) setCompletedDays(parsed.completedDays);
+              if (parsed.settings) setSettings(parsed.settings);
+              showToast('Copia restaurada con éxito', 'emerald');
+            } catch (err) {
+              showToast('Archivo JSON inválido', 'amber');
+            }
+          };
+          reader.readAsText(file);
+        };
+
+        const resetAllData = () => {
+          setLogs({});
+          setNotes({});
+          setCompletedDays({});
+          setConfirmReset(false);
+          localStorage.removeItem(STORAGE_KEY);
+          showToast('Datos restablecidos a referencias iniciales', 'amber');
+        };
+
+        const formatTimer = (sec) => {
+          const m = Math.floor(sec / 60);
+          const s = sec % 60;
+          return `${m}:${String(s).padStart(2, '0')}`;
+        };
+
+        const currentDayInfo = DAY_NAMES.find((d) => d.id === selectedDay);
+        const currentRoutine = ROUTINE_DATA[selectedDay];
+
+        return (
+          <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-emerald-500/30 pb-28">
+            <div className="max-w-lg mx-auto min-h-screen flex flex-col relative">
+              {/* HEADER */}
+              <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80 px-4 py-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+                      <Dumbbell className="w-5 h-5 text-emerald-400" />
+                    </div>
+                    <div>
+                      <h1 className="text-base font-extrabold tracking-tight leading-none">
+                        Rutina Pro <span className="text-emerald-400">A/B</span>
+                      </h1>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Semana {selectedWeek} · Bloque {weekBlock} ({weekBlock === 'A' ? 'Base' : 'Máquinas'})
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => setActiveTab('settings')}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] text-slate-300"
+                  >
+                    <HardDrive className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Guardado</span>
+                  </button>
+                </div>
+              </header>
+
+              {/* CONTENIDO */}
+              <main className="flex-1 px-4 py-4 space-y-4">
+                {activeTab === 'today' && (
+                  <>
+                    {/* Selector Semana del mes */}
+                    <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-2.5">
+                      <div className="flex items-center justify-between mb-2 px-1">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Semana del mes (Rotación A/B)
+                        </span>
+                        <span className="text-[11px] font-bold text-emerald-400">Bloque {weekBlock}</span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-2">
+                        {[1, 2, 3, 4].map((w) => {
+                          const blk = w === 1 || w === 3 ? 'A' : 'B';
+                          const active = selectedWeek === w;
+                          return (
+                            <button
+                              key={w}
+                              onClick={() => setSelectedWeek(w)}
+                              className={`py-2 rounded-xl text-xs font-bold transition-all active:scale-95 border ${
+                                active
+                                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-lg shadow-emerald-500/20'
+                                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
+                              }`}
+                            >
+                              Sem {w} · {blk}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Selector L-D */}
+                    <div className="flex items-center justify-between gap-1.5 overflow-x-auto pb-1">
+                      {DAY_NAMES.map((d) => {
+                        const active = selectedDay === d.id;
+                        return (
+                          <button
+                            key={d.id}
+                            onClick={() => setSelectedDay(d.id)}
+                            className={`flex-1 min-w-[44px] py-2.5 rounded-2xl flex flex-col items-center justify-center transition-all active:scale-95 border ${
+                              active
+                                ? 'bg-emerald-500/15 border-emerald-500 text-emerald-300'
+                                : 'bg-slate-900 border-slate-800 text-slate-400'
+                            }`}
+                          >
+                            <span className="text-xs font-extrabold">{d.short}</span>
+                            {d.kneeAlert && <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1" />}
+                            {d.isRest && <span className="w-1.5 h-1.5 rounded-full bg-slate-600 mt-1" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {currentDayInfo?.isRest ? (
+                      <div className="rounded-3xl bg-slate-900 border border-slate-800 p-8 text-center space-y-3">
+                        <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/10 flex items-center justify-center">
+                          <Sparkles className="w-7 h-7 text-emerald-400" />
+                        </div>
+                        <h2 className="text-xl font-extrabold">Domingo · Descanso Total</h2>
+                        <p className="text-sm text-slate-400 max-w-xs mx-auto">
+                          Hoy toca recuperar articulaciones (especialmente la rodilla derecha), dormir bien y caminar ligero si te apetece.
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="rounded-3xl bg-gradient-to-br from-slate-900 to-slate-900/60 border border-slate-800 p-4">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold mb-2">
+                                {currentDayInfo.name} · {currentDayInfo.badge}
+                              </span>
+                              <h2 className="text-xl font-extrabold tracking-tight">{currentRoutine.title}</h2>
+                              <p className="text-xs text-slate-400 mt-1">{currentRoutine.subtitle}</p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="text-xs font-bold text-slate-400">{currentRoutine.exercises.length} ej.</span>
+                            </div>
+                          </div>
+
+                          {currentRoutine.kneeBanner && (
+                            <div className="mt-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5">
+                              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                              <p className="text-xs text-amber-200 leading-relaxed">{currentRoutine.kneeBanner}</p>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="space-y-3">
+                          {currentRoutine.exercises.map((ex, idx) => {
+                            const blk = getEffectiveBlock(ex.id);
+                            const variant = blk === 'A' ? ex.variantA : ex.variantB;
+                            const lastW = getLastWeightForExercise(ex);
+                            const hasTodayLog = (logs[ex.id] || []).some(
+                              (l) => l.date.slice(0, 10) === new Date().toISOString().slice(0, 10)
+                            );
+
+                            return (
+                              <div
+                                key={ex.id}
+                                className={`rounded-2xl bg-slate-900 border transition-all overflow-hidden ${
+                                  hasTodayLog ? 'border-emerald-500/50' : 'border-slate-800'
+                                }`}
+                              >
+                                <div className="p-3 flex gap-3 items-center">
+                                  <button onClick={() => openExerciseModal(ex)} className="shrink-0">
+                                    <ExerciseDiagram type={ex.diagram} mini />
+                                  </button>
+
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">
+                                        {idx + 1}. {ex.muscle}
+                                      </span>
+                                      {ex.kneeNote && (
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/20">
+                                          Rodilla
+                                        </span>
+                                      )}
+                                      {hasTodayLog && (
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">
+                                          ✓ Hecho
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <button onClick={() => openExerciseModal(ex)} className="text-left block w-full">
+                                      <h3 className="text-sm font-bold text-slate-100 leading-snug truncate">
+                                        {variant.name}
+                                      </h3>
+                                    </button>
+
+                                    <div className="flex items-center gap-3 mt-1.5 text-xs">
+                                      <span className="text-slate-400 font-medium">{ex.setsRange}</span>
+                                      <span className="text-emerald-400 font-bold">{lastW}</span>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center border-t border-slate-800/80 divide-x divide-slate-800/80 bg-slate-950/40">
+                                  <button
+                                    onClick={() =>
+                                      setVariantOverrides((prev) => ({
+                                        ...prev,
+                                        [ex.id]: blk === 'A' ? 'B' : 'A'
+                                      }))
+                                    }
+                                    className="flex-1 py-2.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300 active:bg-slate-800"
+                                  >
+                                    <ArrowLeftRight className="w-3.5 h-3.5 text-emerald-400" />
+                                    Bloque {blk} → {blk === 'A' ? 'B' : 'A'}
+                                  </button>
+                                  <button
+                                    onClick={() => openExerciseModal(ex)}
+                                    className="flex-1 py-2.5 flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-400 active:bg-slate-800"
+                                  >
+                                    Abrir ficha
+                                    <ChevronRight className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <button
+                          onClick={finishTodayWorkout}
+                          className="w-full mt-2 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+                        >
+                          <CheckCircle2 className="w-5 h-5" />
+                          Finalizar entreno del día
+                        </button>
+                      </>
+                    )}
+                  </>
+                )}
+
+                {activeTab === 'calendar' && (
+                  <div className="space-y-4">
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+                      <h2 className="text-lg font-extrabold">Calendario Semanal A/B</h2>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Semanas 1 y 3: Bloque A (pesos libres/base). Semanas 2 y 4: Bloque B (máquinas y poleas).
+                      </p>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {DAY_NAMES.map((d) => {
+                        const completedCount = Object.values(completedDays).filter((c) => c.dayId === d.id).length;
+                        return (
+                          <button
+                            key={d.id}
+                            onClick={() => {
+                              setSelectedDay(d.id);
+                              setActiveTab('today');
+                            }}
+                            className="w-full rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 p-3.5 flex items-center justify-between text-left transition-all active:scale-[0.99]"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div
+                                className={`w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm ${
+                                  d.isRest
+                                    ? 'bg-slate-800 text-slate-400'
+                                    : d.kneeAlert
+                                    ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                                    : 'bg-emerald-500/15 text-emerald-300'
+                                }`}
+                              >
+                                {d.short}
+                              </div>
+                              <div>
+                                <p className="text-xs text-slate-400 font-semibold">
+                                  {d.name} · {d.badge}
+                                </p>
+                                <p className="text-sm font-bold text-slate-100">{d.title}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {completedCount > 0 && (
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-bold">
+                                  {completedCount}×
+                                </span>
+                              )}
+                              <ChevronRight className="w-4 h-4 text-slate-500" />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'progress' && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+                        <div className="flex items-center gap-2 text-emerald-400 mb-1">
+                          <Flame className="w-4 h-4" />
+                          <span className="text-xs font-bold uppercase">Sesiones</span>
+                        </div>
+                        <p className="text-2xl font-extrabold">{totalWorkouts}</p>
+                        <p className="text-[11px] text-slate-400">completadas</p>
+                      </div>
+                      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+                        <div className="flex items-center gap-2 text-amber-400 mb-1">
+                          <Award className="w-4 h-4" />
+                          <span className="text-xs font-bold uppercase">Ejercicios</span>
+                        </div>
+                        <p className="text-2xl font-extrabold">{Object.keys(logs).length}</p>
+                        <p className="text-[11px] text-slate-400">con historial</p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3">
+                      <label className="block text-[11px] font-bold uppercase text-slate-400 mb-2">
+                        Selecciona ejercicio para ver evolución
+                      </label>
+                      <select
+                        value={selectedProgressExId}
+                        onChange={(e) => setSelectedProgressExId(e.target.value)}
+                        className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-500"
+                      >
+                        {allExercises.map((ex) => (
+                          <option key={ex.id} value={ex.id}>
+                            D{ex.dayId} · {ex.variantA.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <WeightProgressChart history={logs[selectedProgressExId] || []} />
+
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-2">
+                      <h3 className="text-xs font-bold uppercase text-slate-400 px-1">Historial reciente</h3>
+                      {(logs[selectedProgressExId] || []).length === 0 ? (
+                        <p className="text-xs text-slate-500 p-2">Sin registros guardados todavía.</p>
+                      ) : (
+                        [...(logs[selectedProgressExId] || [])].reverse().map((entry) => (
+                          <div
+                            key={entry.id}
+                            className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between"
+                          >
+                            <div>
+                              <p className="text-xs font-bold text-slate-200">
+                                {entry.date.slice(0, 10)} · Bloque {entry.variant}
+                              </p>
+                              <p className="text-[11px] text-emerald-400 mt-0.5">
+                                {entry.sets.map((s) => `${s.weight}kg×${s.reps}`).join('  ·  ')}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => deleteHistoryEntry(selectedProgressExId, entry.id)}
+                              className="p-2 text-slate-500 hover:text-amber-400"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'settings' && (
+                  <div className="space-y-4">
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0">
+                        <HardDrive className="w-5 h-5 text-emerald-400" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold">Guardado automático en este dispositivo</h3>
+                        <p className="text-xs text-slate-400 mt-1">
+                          Todos tus pesos, series, notas y entrenamientos se guardan automáticamente en el navegador. Usa Exportar JSON para hacer una copia de seguridad o pasar tus datos a otro móvil.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+                      <h3 className="text-xs font-bold uppercase text-slate-400">Temporizador de descanso</h3>
+                      <div className="grid grid-cols-4 gap-2">
+                        {[60, 90, 120, 180].map((s) => (
+                          <button
+                            key={s}
+                            onClick={() => setSettings((prev) => ({ ...prev, defaultRestSec: s }))}
+                            className={`py-2.5 rounded-xl text-xs font-bold border ${
+                              settings.defaultRestSec === s
+                                ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                                : 'bg-slate-950 text-slate-300 border-slate-800'
+                            }`}
+                          >
+                            {s}s
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        onClick={() => setSettings((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))}
+                        className="w-full py-3 px-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs font-semibold"
+                      >
+                        <span>Alerta sonora al terminar descanso</span>
+                        {settings.soundEnabled ? (
+                          <Volume2 className="w-4 h-4 text-emerald-400" />
+                        ) : (
+                          <VolumeX className="w-4 h-4 text-slate-500" />
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
+                      <h3 className="text-xs font-bold uppercase text-slate-400">Copia de seguridad</h3>
+                      <button
+                        onClick={exportBackupJSON}
+                        className="w-full py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center gap-2"
+                      >
+                        <Download className="w-4 h-4" />
+                        Exportar progreso (JSON)
+                      </button>
+                      <button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="w-full py-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs font-bold flex items-center justify-center gap-2"
+                      >
+                        <Upload className="w-4 h-4" />
+                        Importar copia (JSON)
+                      </button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".json"
+                        onChange={importBackupJSON}
+                        className="hidden"
+                      />
+                    </div>
+
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+                      {!confirmReset ? (
+                        <button
+                          onClick={() => setConfirmReset(true)}
+                          className="w-full py-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold"
+                        >
+                          Restablecer datos y volver a pesos iniciales
+                        </button>
+                      ) : (
+                        <div className="space-y-2">
+                          <p className="text-xs text-amber-200 text-center font-semibold">
+                            ¿Seguro? Esto borrará tu historial guardado en este dispositivo.
+                          </p>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => setConfirmReset(false)}
+                              className="flex-1 py-2.5 rounded-xl bg-slate-800 text-xs font-bold"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              onClick={resetAllData}
+                              className="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold"
+                            >
+                              Sí, borrar
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </main>
+
+              {/* TEMPORIZADOR FLOTANTE */}
+              {(restRunning || restSecondsLeft > 0) && (
+                <div className="fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-40 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-emerald-500/40 shadow-2xl p-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center">
+                      <Timer className="w-5 h-5 text-emerald-400" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-slate-400">Descanso</p>
+                      <p className="text-lg font-extrabold text-emerald-400 leading-none">{formatTimer(restSecondsLeft)}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => setRestSecondsLeft((s) => s + 15)}
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-slate-200"
+                    >
+                      +15s
+                    </button>
+                    <button
+                      onClick={() => setRestRunning((r) => !r)}
+                      className="p-2 rounded-lg bg-emerald-500 text-slate-950"
+                    >
+                      {restRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setRestRunning(false);
+                        setRestSecondsLeft(0);
+                      }}
+                      className="p-2 rounded-lg bg-slate-800 text-slate-400"
+                    >
+                      <XIcon className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* BARRA INFERIOR */}
+              <nav className="fixed bottom-0 left-0 right-0 z-30 bg-slate-950/90 backdrop-blur-xl border-t border-slate-800">
+                <div className="max-w-lg mx-auto grid grid-cols-4 py-2 px-2">
+                  {[
+                    { id: 'today', label: 'Rutina', icon: Dumbbell },
+                    { id: 'calendar', label: 'Calendario', icon: CalendarIcon },
+                    { id: 'progress', label: 'Progreso', icon: TrendingUp },
+                    { id: 'settings', label: 'Ajustes', icon: Settings }
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => setActiveTab(item.id)}
+                        className={`flex flex-col items-center gap-1 py-1.5 rounded-xl transition-all ${
+                          active ? 'text-emerald-400' : 'text-slate-500 hover:text-slate-300'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" />
+                        <span className="text-[10px] font-bold">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </nav>
+
+              {/* MODAL EJERCICIO */}
+              {activeExercise && (
+                <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center">
+                  <div className="w-full max-w-lg max-h-[92vh] bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden">
+                    <div className="p-4 border-b border-slate-800 flex items-start justify-between gap-3">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-emerald-400">
+                          Bloque {getEffectiveBlock(activeExercise.id)} · {activeExercise.muscle}
+                        </span>
+                        <h2 className="text-base font-extrabold leading-snug mt-0.5">
+                          {getEffectiveBlock(activeExercise.id) === 'A'
+                            ? activeExercise.variantA.name
+                            : activeExercise.variantB.name}
+                        </h2>
+                      </div>
+                      <button
+                        onClick={() => setActiveExercise(null)}
+                        className="p-2 rounded-xl bg-slate-800 text-slate-300 shrink-0"
+                      >
+                        <XIcon className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                      <ExerciseDiagram type={activeExercise.diagram} />
+
+                      <div className="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                        {[
+                          { id: 'sets', label: 'Series' },
+                          { id: 'cue', label: 'Chuleta' },
+                          { id: 'history', label: 'Historial' }
+                        ].map((t) => (
+                          <button
+                            key={t.id}
+                            onClick={() => setModalTab(t.id)}
+                            className={`py-2 rounded-lg text-xs font-bold transition-all ${
+                              modalTab === t.id ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+                            }`}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {modalTab === 'sets' && (
+                        <div className="space-y-3">
+                          <div className="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span className="text-slate-400">
+                              Objetivo: <strong className="text-slate-200">{activeExercise.setsRange} reps</strong>
+                            </span>
+                            <span className="text-emerald-400 font-bold">
+                              Última: {getLastWeightForExercise(activeExercise)} × {activeExercise.defaultReps} reps
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-[28px_1fr_1fr_36px] gap-2 px-2 text-[10px] font-extrabold uppercase tracking-wider">
+                            <span className="text-slate-500 text-center">#</span>
+                            <span className="text-emerald-400 flex items-center justify-center gap-1">
+                              <Dumbbell className="w-3 h-3" /> PESO (kg)
+                            </span>
+                            <span className="text-sky-400 flex items-center justify-center gap-1">
+                              <RotateCcw className="w-3 h-3" /> REPS
+                            </span>
+                            <span className="text-slate-500 text-center">OK</span>
+                          </div>
+
+                          {draftSets.map((s, idx) => (
+                            <div
+                              key={idx}
+                              className={`p-2 rounded-2xl border grid grid-cols-[28px_1fr_1fr_36px] items-center gap-2 ${
+                                s.done
+                                  ? 'bg-emerald-500/10 border-emerald-500/40'
+                                  : 'bg-slate-950 border-slate-800'
+                              }`}
+                            >
+                              <span className="text-xs font-extrabold text-slate-400 text-center">S{idx + 1}</span>
+
+                              <div className="flex flex-col items-center">
+                                <div className="flex items-center gap-1 w-full justify-center">
+                                  <button
+                                    onClick={() => updateDraftSet(idx, 'weight', -2.5, true)}
+                                    className="w-6 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                                  >
+                                    <Minus className="w-3 h-3" />
+                                  </button>
+                                  <div className="relative flex items-center bg-slate-900 border border-emerald-500/40 rounded-lg px-1.5 h-8">
+                                    <input
+                                      type="number"
+                                      step="0.5"
+                                      value={s.weight}
+                                      onChange={(e) => updateDraftSet(idx, 'weight', e.target.value, false)}
+                                      className="w-10 text-center bg-transparent text-xs font-extrabold text-emerald-300 focus:outline-none"
+                                    />
+                                    <span className="text-[10px] font-bold text-emerald-500/80 ml-0.5">kg</span>
+                                  </div>
+                                  <button
+                                    onClick={() => updateDraftSet(idx, 'weight', 2.5, true)}
+                                    className="w-6 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                                  >
+                                    <Plus className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-col items-center">
+                                <div className="flex items-center gap-1 w-full justify-center">
+                                  <button
+                                    onClick={() => updateDraftSet(idx, 'reps', -1, true)}
+                                    className="w-6 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                                  >
+                                    <Minus className="w-3 h-3" />
+                                  </button>
+                                  <div className="relative flex items-center bg-slate-900 border border-sky-400/40 rounded-lg px-1.5 h-8">
+                                    <input
+                                      type="number"
+                                      value={s.reps}
+                                      onChange={(e) => updateDraftSet(idx, 'reps', e.target.value, false)}
+                                      className="w-8 text-center bg-transparent text-xs font-extrabold text-sky-300 focus:outline-none"
+                                    />
+                                    <span className="text-[10px] font-bold text-sky-400/80 ml-0.5">reps</span>
+                                  </div>
+                                  <button
+                                    onClick={() => updateDraftSet(idx, 'reps', 1, true)}
+                                    className="w-6 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                                  >
+                                    <Plus className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <button
+                                onClick={() => toggleDraftSetDone(idx)}
+                                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all active:scale-95 ${
+                                  s.done ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+                                }`}
+                              >
+                                <Check className="w-4 h-4" />
+                              </button>
+                            </div>
+                          ))}
+
+                          <button
+                            onClick={() =>
+                              setDraftSets((prev) => [
+                                ...prev,
+                                prev[prev.length - 1]
+                                  ? { ...prev[prev.length - 1], done: false }
+                                  : { weight: 10, reps: 10, done: false }
+                              ])
+                            }
+                            className="w-full py-2.5 rounded-xl bg-slate-950 border border-dashed border-slate-700 text-xs font-bold text-slate-300 flex items-center justify-center gap-1.5"
+                          >
+                            <Plus className="w-4 h-4" />
+                            Añadir serie
+                          </button>
+
+                          <button
+                            onClick={saveExerciseLog}
+                            className="w-full py-3.5 mt-2 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-sm active:scale-[0.98]"
+                          >
+                            Guardar entrenamiento del ejercicio
+                          </button>
+                        </div>
+                      )}
+
+                      {modalTab === 'cue' && (
+                        <div className="space-y-3">
+                          {activeExercise.kneeNote && (
+                            <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30">
+                              <p className="text-[11px] font-bold uppercase text-amber-400 flex items-center gap-1.5 mb-1">
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                                Ajuste rodilla derecha
+                              </p>
+                              <p className="text-xs text-amber-100 leading-relaxed">{activeExercise.kneeNote}</p>
+                            </div>
+                          )}
+
+                          <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-2.5 text-xs">
+                            <div>
+                              <span className="font-bold text-emerald-400">Clave técnica: </span>
+                              <span className="text-slate-300">{activeExercise.cue}</span>
+                            </div>
+                            <div>
+                              <span className="font-bold text-slate-200">Preparación: </span>
+                              <span className="text-slate-400">{activeExercise.prep}</span>
+                            </div>
+                            <div>
+                              <span className="font-bold text-slate-200">Ejecución: </span>
+                              <span className="text-slate-400">{activeExercise.exec}</span>
+                            </div>
+                            <div>
+                              <span className="font-bold text-amber-400">Error común: </span>
+                              <span className="text-slate-400">{activeExercise.mistake}</span>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">
+                              Notas personales (auto-guardado)
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={notes[activeExercise.id] || ''}
+                              onChange={(e) =>
+                                setNotes((prev) => ({ ...prev, [activeExercise.id]: e.target.value }))
+                              }
+                              placeholder="Ej: Asiento altura 4, agarre neutro, pies altos..."
+                              className="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {modalTab === 'history' && (
+                        <div className="space-y-3">
+                          <WeightProgressChart history={logs[activeExercise.id] || []} />
+                          <div className="space-y-2">
+                            {[...(logs[activeExercise.id] || [])].reverse().map((entry) => (
+                              <div
+                                key={entry.id}
+                                className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between"
+                              >
+                                <div>
+                                  <p className="text-xs font-bold">
+                                    {entry.date.slice(0, 10)} · Bloque {entry.variant}
+                                  </p>
+                                  <p className="text-[11px] text-emerald-400">
+                                    {entry.sets.map((s) => `${s.weight}kg×${s.reps}`).join(' · ')}
+                                  </p>
+                                </div>
+                                <button
+                                  onClick={() => deleteHistoryEntry(activeExercise.id, entry.id)}
+                                  className="p-1.5 text-slate-500 hover:text-amber-400"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* RESUMEN FINAL */}
+              {finishSummary && (
+                <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-sm rounded-3xl bg-slate-900 border border-emerald-500/40 p-6 text-center space-y-4">
+                    <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/20 flex items-center justify-center">
+                      <Award className="w-8 h-8 text-emerald-400" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-extrabold">¡Entreno completado!</h3>
+                      <p className="text-xs text-slate-400 mt-1">
+                        {finishSummary.title} · Sem {finishSummary.week} (Bloque {finishSummary.block})
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <p className="text-lg font-extrabold text-emerald-400">{finishSummary.volume}</p>
+                        <p className="text-[10px] text-slate-400">kg vol.</p>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <p className="text-lg font-extrabold text-slate-100">{finishSummary.setsCount}</p>
+                        <p className="text-[10px] text-slate-400">series</p>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                        <p className="text-lg font-extrabold text-amber-400">{finishSummary.prs}</p>
+                        <p className="text-[10px] text-slate-400">PRs</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setFinishSummary(null)}
+                      className="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-sm"
+                    >
+                      ¡Genial!
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* TOAST */}
+              {toast && (
+                <div
+                  className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-bold shadow-xl border ${
+                    toast.tone === 'amber'
+                      ? 'bg-amber-500/20 text-amber-200 border-amber-500/40'
+                      : 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40'
+                  }`}
+                >
+                  {toast.message}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
