@@ -822,166 +822,81 @@
       };
 
       // =======================================================================
-      // 3. COMPONENTE DE DIAGRAMAS SVG ANATÓMICOS ARTICULADOS (DOBLE PERSPECTIVA)
+      // 3. COMPONENTE DE ILUSTRACIONES SVG ANIMADAS (WORKOUT GUIDE · CC BY-SA 4.0)
       // =======================================================================
 
-      const lerp = (a, b, t) => a + (b - a) * t;
-      const lerpPt = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
+      const EXERCISE_ASSET_MAP = {
+        // Día 1: Pecho + Tríceps
+        d1_e1: { A: 'incline-dumbbell-press', B: 'incline-bench-press' },
+        d1_e2: { A: 'machine-chest-press', B: 'smith-machine-bench-press' },
+        d1_e3: { A: 'cable-fly', B: 'pec-deck' },
+        d1_e4: { A: 'assisted-dip', B: 'decline-bench-press' },
+        d1_e5: { A: 'dumbbell-skull-crusher', B: 'overhead-tricep-extension' },
+        d1_e6: { A: 'rope-tricep-pushdown', B: 'tricep-pushdown' },
+        // Día 2: Espalda + Bíceps
+        d2_e1: { A: 'lat-pulldown', B: 'assisted-pull-up' },
+        d2_e2: { A: 't-bar-row', B: 'seated-row' },
+        d2_e3: { A: 'machine-row', B: 'single-arm-cable-row' },
+        d2_e4: { A: 'straight-arm-pulldown', B: 'close-grip-lat-pulldown' },
+        d2_e5: { A: 'incline-dumbbell-curl', B: 'cable-curl' },
+        d2_e6: { A: 'ez-bar-curl', B: 'preacher-curl' },
+        // Día 3: Pierna (Cuádriceps · Máquinas)
+        d3_e1: { A: 'seated-leg-curl', B: 'hip-abduction-machine' },
+        d3_e2: { A: 'leg-press', B: 'leg-press' },
+        d3_e3: { A: 'hack-squat', B: 'leg-press' },
+        d3_e4: { A: 'leg-extension', B: 'leg-extension' },
+        d3_e5: { A: 'leg-press-calf-raise', B: 'standing-calf-raise' },
+        d3_e6: { A: 'weighted-crunch', B: 'captains-chair-knee-raise' },
+        // Día 4: Hombro + Core
+        d4_e1: { A: 'machine-shoulder-press', B: 'seated-dumbbell-press' },
+        d4_e2: { A: 'lateral-raise', B: 'machine-lateral-raise' },
+        d4_e3: { A: 'cable-lateral-raise', B: 'lateral-raise' },
+        d4_e4: { A: 'rear-delt-fly', B: 'reverse-pec-deck' },
+        d4_e5: { A: 'dumbbell-shrug', B: 'shrug' },
+        d4_e6: { A: 'plank', B: 'pallof-press' },
+        // Día 5: Pierna (Femoral/Glúteo) + Brazos
+        d5_e1: { A: 'seated-leg-curl', B: 'lying-leg-curl' },
+        d5_e2: { A: 'hip-thrust', B: 'hip-thrust' },
+        d5_e3: { A: 'smith-machine-romanian-deadlift', B: 'glute-focused-back-extension' },
+        d5_e4: { A: 'cable-kickback', B: 'hip-abduction-machine' },
+        d5_e5: { A: 'seated-calf-raise', B: 'seated-calf-raise' },
+        d5_e6: { A: 'cable-curl', B: 'rope-hammer-curl' },
+        // Día 6: Brazos + Hombro lateral + Cardio suave
+        d6_e1: { A: 'cable-lateral-raise', B: 'machine-lateral-raise' },
+        d6_e2: { A: 'rope-tricep-pushdown', B: 'overhead-tricep-extension' },
+        d6_e3: { A: 'cycling', B: 'elliptical' }
+      };
 
-      function solveIK(p1, p2, L1, L2, bendDir = 1) {
-        const dx = p2.x - p1.x;
-        const dy = p2.y - p1.y;
-        const rawDist = Math.hypot(dx, dy) || 0.001;
-        const minDist = Math.abs(L1 - L2) + 0.2;
-        const maxDist = L1 + L2 - 0.2;
-        const d = Math.max(minDist, Math.min(maxDist, rawDist));
-
-        const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
-        const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-        const ux = dx / rawDist;
-        const uy = dy / rawDist;
-
-        const mx = p1.x + a * ux;
-        const my = p1.y + a * uy;
-
-        return {
-          x: mx + bendDir * h * -uy,
-          y: my + bendDir * h * ux
-        };
-      }
-
-      function TaperedLimb({ p1, p2, w1 = 6, w2 = 4, fill = '#cbd5e1', opacity = 1, filter }) {
-        const dx = p2.x - p1.x;
-        const dy = p2.y - p1.y;
-        const len = Math.hypot(dx, dy) || 1;
-        const nx = -dy / len;
-        const ny = dx / len;
-
-        const a1 = { x: p1.x + nx * (w1 / 2), y: p1.y + ny * (w1 / 2) };
-        const a2 = { x: p2.x + nx * (w2 / 2), y: p2.y + ny * (w2 / 2) };
-        const b2 = { x: p2.x - nx * (w2 / 2), y: p2.y - ny * (w2 / 2) };
-        const b1 = { x: p1.x - nx * (w1 / 2), y: p1.y - ny * (w1 / 2) };
-
-        const d = `M ${a1.x} ${a1.y} L ${a2.x} ${a2.y} L ${b2.x} ${b2.y} L ${b1.x} ${b1.y} Z`;
-        return (
-          <g opacity={opacity} filter={filter}>
-            <path d={d} fill={fill} />
-            <circle cx={p1.x} cy={p1.y} r={w1 / 2} fill={fill} />
-            <circle cx={p2.x} cy={p2.y} r={w2 / 2} fill={fill} />
-          </g>
-        );
-      }
-
-      function MuscleBelly({ p1, p2, tPos = 0.5, normalOffset = 0, rx = 8, ry = 4, fill, opacity = 0.9, filter }) {
-        const dx = p2.x - p1.x;
-        const dy = p2.y - p1.y;
-        const len = Math.hypot(dx, dy) || 1;
-        const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-        const nx = -dy / len;
-        const ny = dx / len;
-        const cx = p1.x + dx * tPos + nx * normalOffset;
-        const cy = p1.y + dy * tPos + ny * normalOffset;
-
-        return (
-          <ellipse
-            cx={cx}
-            cy={cy}
-            rx={rx}
-            ry={ry}
-            transform={`rotate(${angle} ${cx} ${cy})`}
-            fill={fill}
-            opacity={opacity}
-            filter={filter}
-          />
-        );
-      }
-
-      function JointDot({ p, r = 2.4, color = '#475569', ring = null }) {
-        return (
-          <g>
-            <circle cx={p.x} cy={p.y} r={r} fill="#0f172a" stroke={color} strokeWidth="1.2" />
-            {ring && <circle cx={p.x} cy={p.y} r={r + 4.2} fill="none" stroke={ring} strokeWidth="1.8" />}
-          </g>
-        );
-      }
-
-      function AnatomicHead({ cx, cy, facing = 'right', r = 7.2 }) {
-        const fill = '#e2e8f0';
-        const feature = '#0f172a';
-        const visor = '#10b981';
-
-        if (facing === 'front') {
-          return (
-            <g>
-              <circle cx={cx - r + 0.5} cy={cy + 0.5} r="2" fill="#cbd5e1" />
-              <circle cx={cx + r - 0.5} cy={cy + 0.5} r="2" fill="#cbd5e1" />
-              <circle cx={cx} cy={cy} r={r} fill={fill} />
-              <circle cx={cx - 2.4} cy={cy - 1} r="1.1" fill={feature} />
-              <circle cx={cx + 2.4} cy={cy - 1} r="1.1" fill={feature} />
-              <path d={`M${cx - 2} ${cy + 2.4} Q${cx} ${cy + 3.8} ${cx + 2} ${cy + 2.4}`} stroke={feature} strokeWidth="1.1" fill="none" strokeLinecap="round" />
-            </g>
-          );
-        }
-        if (facing === 'back') {
-          return (
-            <g>
-              <circle cx={cx - r + 0.5} cy={cy + 0.5} r="2" fill="#94a3b8" />
-              <circle cx={cx + r - 0.5} cy={cy + 0.5} r="2" fill="#94a3b8" />
-              <circle cx={cx} cy={cy} r={r} fill="#cbd5e1" />
-              <path d={`M${cx - 4.5} ${cy - 3} Q${cx} ${cy - 6} ${cx + 4.5} ${cy - 3} L${cx + 4} ${cy + 3} Q${cx} ${cy + 5} ${cx - 4} ${cy + 3} Z`} fill="#64748b" opacity="0.45" />
-            </g>
-          );
-        }
-        if (facing === 'left') {
-          return (
-            <g>
-              <circle cx={cx} cy={cy} r={r} fill={fill} />
-              <polygon points={`${cx - r + 1},${cy - 2} ${cx - r - 3},${cy + 1} ${cx - r + 1},${cy + 3.2}`} fill={fill} />
-              <circle cx={cx - 3} cy={cy - 1.4} r="1.2" fill={feature} />
-              <line x1={cx - 6} y1={cy - 4} x2={cx - 12} y2={cy - 3.5} stroke={visor} strokeWidth="1.4" strokeLinecap="round" />
-            </g>
-          );
-        }
-        if (facing === 'up-right') {
-          return (
-            <g>
-              <circle cx={cx} cy={cy} r={r} fill={fill} />
-              <polygon points={`${cx + 2},${cy - r + 1} ${cx + 6.2},${cy - r - 2} ${cx + 6.2},${cy - 1}`} fill={fill} />
-              <circle cx={cx + 2.8} cy={cy - 2.8} r="1.2" fill={feature} />
-              <line x1={cx + 5} y1={cy - 5} x2={cx + 10.5} y2={cy - 9.5} stroke={visor} strokeWidth="1.4" strokeLinecap="round" />
-            </g>
-          );
-        }
-        if (facing === 'down-right') {
-          return (
-            <g>
-              <circle cx={cx} cy={cy} r={r} fill={fill} />
-              <polygon points={`${cx + 3.5},${cy + 1} ${cx + 8.5},${cy + 4.2} ${cx + 3},${cy + 6.2}`} fill={fill} />
-              <circle cx={cx + 3} cy={cy + 1} r="1.2" fill={feature} />
-              <line x1={cx + 6} y1={cy + 4} x2={cx + 11.5} y2={cy + 8} stroke={visor} strokeWidth="1.4" strokeLinecap="round" />
-            </g>
-          );
-        }
-        return (
-          <g>
-            <circle cx={cx} cy={cy} r={r} fill={fill} />
-            <polygon points={`${cx + r - 1},${cy - 2} ${cx + r + 3},${cy + 1} ${cx + r - 1},${cy + 3.2}`} fill={fill} />
-            <circle cx={cx + 3} cy={cy - 1.4} r="1.2" fill={feature} />
-            <line x1={cx + 6} y1={cy - 4} x2={cx + 12} y2={cy - 3.5} stroke={visor} strokeWidth="1.4" strokeLinecap="round" />
-          </g>
-        );
-      }
-
-      const SECOND_VIEW_LABELS = {
-        lat_pulldown: 'VISTA POSTERIOR',
-        tbar_row: 'VISTA POSTERIOR',
-        seated_row: 'VISTA POSTERIOR',
-        cable_pullover: 'VISTA POSTERIOR',
-        reverse_fly: 'VISTA POSTERIOR',
-        rdl: 'VISTA POSTERIOR',
-        leg_curl_seated: 'VISTA POSTERIOR',
-        calf_press: 'VISTA POSTERIOR',
-        calf_seated: 'VISTA POSTERIOR'
+      const DIAGRAM_FALLBACK_SLUG = {
+        incline_press: 'incline-dumbbell-press',
+        chest_press_machine: 'machine-chest-press',
+        cable_fly: 'cable-fly',
+        dips: 'assisted-dip',
+        french_press: 'dumbbell-skull-crusher',
+        tricep_pushdown: 'rope-tricep-pushdown',
+        lat_pulldown: 'lat-pulldown',
+        tbar_row: 't-bar-row',
+        seated_row: 'machine-row',
+        cable_pullover: 'straight-arm-pulldown',
+        incline_curl: 'incline-dumbbell-curl',
+        bicep_curl: 'ez-bar-curl',
+        leg_press_high: 'leg-press',
+        hack_squat: 'hack-squat',
+        leg_extension: 'leg-extension',
+        leg_curl_seated: 'seated-leg-curl',
+        hip_thrust: 'hip-thrust',
+        rdl: 'smith-machine-romanian-deadlift',
+        abductor_glute: 'cable-kickback',
+        calf_press: 'leg-press-calf-raise',
+        calf_seated: 'seated-calf-raise',
+        shoulder_press: 'machine-shoulder-press',
+        lateral_raise: 'lateral-raise',
+        cable_lateral_raise: 'cable-lateral-raise',
+        reverse_fly: 'rear-delt-fly',
+        shrugs: 'dumbbell-shrug',
+        ab_crunch: 'weighted-crunch',
+        plank_pallof: 'plank',
+        bike_cardio: 'cycling'
       };
 
       const MUSCLE_INFO = {
@@ -1016,831 +931,133 @@
         bike_cardio: { primaryMuscle: 'Cuádriceps y cardio', secondaryMuscles: ['Gemelos', 'Glúteo'] }
       };
 
-      function ExerciseDiagram({ type, mini = false }) {
-        const [mode, setMode] = useState(mini ? 'start' : 'animate');
-        const [viewMode, setViewMode] = useState('dual');
-        const [speed, setSpeed] = useState(1);
-        const [showMuscles, setShowMuscles] = useState(true);
-        const [t, setT] = useState(0);
-        const [phaseLabel, setPhaseLabel] = useState('Posición inicial');
-        const [muscleState, setMuscleState] = useState('En estiramiento');
-        const rafRef = useRef(null);
-        const startTimeRef = useRef(null);
+      const FRAME_SEQUENCE = [1, 2, 3, 2];
+      const FRAME_LABELS = {
+        1: 'Posición inicial',
+        2: 'Fase media',
+        3: 'Posición final'
+      };
 
+      function getExerciseAssetSlug(exerciseId, variant, type) {
+        const mapped = exerciseId && EXERCISE_ASSET_MAP[exerciseId];
+        if (mapped) {
+          return mapped[variant] || mapped.A;
+        }
+        return DIAGRAM_FALLBACK_SLUG[type] || 'incline-dumbbell-press';
+      }
+
+      function ExerciseDiagram({ type, exerciseId, variant = 'A', mini = false, label = '' }) {
+        const slug = getExerciseAssetSlug(exerciseId, variant, type);
+        const [isPlaying, setIsPlaying] = useState(!mini);
+        const [seqIdx, setSeqIdx] = useState(0);
+        const [manualFrame, setManualFrame] = useState(1);
+        const [speed, setSpeed] = useState(1);
+        const [imgError, setImgError] = useState(false);
+
+        useEffect(() => {
+          setSeqIdx(0);
+          setManualFrame(1);
+          setImgError(false);
+        }, [slug]);
+
+        useEffect(() => {
+          if (mini || !isPlaying) return undefined;
+          const intervalMs = speed === 1 ? 650 : 1250;
+          const timer = setInterval(() => {
+            setSeqIdx((prev) => (prev + 1) % FRAME_SEQUENCE.length);
+          }, intervalMs);
+          return () => clearInterval(timer);
+        }, [mini, isPlaying, speed]);
+
+        const activeFrame = isPlaying ? FRAME_SEQUENCE[seqIdx] : manualFrame;
         const muscleMeta = MUSCLE_INFO[type] || {
           primaryMuscle: 'Grupo principal',
           secondaryMuscles: ['Sinergistas']
         };
-        const secondViewLabel = SECOND_VIEW_LABELS[type] || 'VISTA FRONTAL';
 
-        useEffect(() => {
-          if (mini) {
-            setT(0.45);
-            return;
-          }
-          if (mode === 'start') {
-            cancelAnimationFrame(rafRef.current);
-            setT(0);
-            setPhaseLabel('Posición inicial');
-            setMuscleState('En estiramiento');
-            return;
-          }
-          if (mode === 'end') {
-            cancelAnimationFrame(rafRef.current);
-            setT(1);
-            setPhaseLabel('Pausa pico');
-            setMuscleState('Máxima tensión');
-            return;
-          }
-
-          const cycleMs = 3200 / speed;
-          startTimeRef.current = performance.now();
-
-          const tick = (now) => {
-            const elapsed = (now - startTimeRef.current) % cycleMs;
-            const p = elapsed / cycleMs;
-            let val = 0;
-
-            if (p < 0.12) {
-              val = 0;
-              setPhaseLabel('Posición inicial');
-              setMuscleState('En estiramiento');
-            } else if (p < 0.48) {
-              const sub = (p - 0.12) / 0.36;
-              val = 0.5 - 0.5 * Math.cos(sub * Math.PI);
-              setPhaseLabel('Contracción');
-              setMuscleState('En contracción');
-            } else if (p < 0.62) {
-              val = 1;
-              setPhaseLabel('Pausa pico');
-              setMuscleState('Máxima tensión');
-            } else {
-              const sub = (p - 0.62) / 0.38;
-              val = 0.5 + 0.5 * Math.cos(sub * Math.PI);
-              setPhaseLabel('Bajada controlada');
-              setMuscleState('En estiramiento');
-            }
-
-            setT(val);
-            rafRef.current = requestAnimationFrame(tick);
-          };
-
-          rafRef.current = requestAnimationFrame(tick);
-          return () => cancelAnimationFrame(rafRef.current);
-        }, [mode, speed, mini]);
-
-        const palette = {
-          accent: '#10b981',
-          primary: showMuscles ? '#f43f5e' : '#cbd5e1',
-          secondary: showMuscles ? '#f59e0b' : '#cbd5e1',
-          pOpacity: showMuscles ? 0.45 + 0.55 * t : 0.9,
-          sOpacity: showMuscles ? 0.35 + 0.28 * t : 0.75,
-          pFilter: showMuscles ? 'url(#muscle-glow)' : undefined,
-          amber: '#f59e0b',
-          body: '#cbd5e1',
-          limbBack: '#94a3b8',
-          equip: '#475569',
-          equipLight: '#64748b',
-          plate: '#334155'
+        const selectFrame = (frame) => {
+          setIsPlaying(false);
+          setManualFrame(frame);
         };
-
-        const renderSideView = () => {
-          const { accent, primary, secondary, pOpacity, sOpacity, pFilter, amber, body, limbBack, equip, equipLight, plate } = palette;
-
-          switch (type) {
-            case 'incline_press': {
-              const shoulder = { x: 96, y: 77 };
-              const hip = { x: 72, y: 101 };
-              const knee = { x: 50, y: 104 };
-              const ankle = { x: 43, y: 126 };
-              const hand = lerpPt({ x: 90, y: 74 }, { x: 94, y: 36 }, t);
-              const elbow = solveIK(shoulder, hand, 22, 21, -1);
-              return (
-                <g>
-                  <line x1="34" y1="128" x2="128" y2="128" stroke={plate} strokeWidth="4" strokeLinecap="round" />
-                  <line x1="48" y1="128" x2="48" y2="108" stroke={equip} strokeWidth="5" />
-                  <line x1="96" y1="128" x2="96" y2="85" stroke={equip} strokeWidth="5" />
-                  <line x1="44" y1="108" x2="72" y2="108" stroke={equipLight} strokeWidth="7" strokeLinecap="round" />
-                  <line x1="72" y1="108" x2="112" y2="74" stroke={equipLight} strokeWidth="7" strokeLinecap="round" />
-                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
-                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
-                  <AnatomicHead cx={114} cy={63} facing="up-right" r={6.8} />
-                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.28} normalOffset={-5} rx={9} ry={5} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <circle cx={shoulder.x + 2} cy={shoulder.y - 2} r={5} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
-                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-2} rx={8} ry={3.2} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  <rect x={hand.x - 10} y={hand.y - 4.5} width="20" height="9" rx="3" fill={accent} stroke="#0f172a" strokeWidth="1.2" />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                  <JointDot p={hip} />
-                  <JointDot p={knee} />
-                  <path d="M134 82 L134 36" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
-                </g>
-              );
-            }
-
-            case 'chest_press_machine':
-            case 'cable_fly': {
-              const shoulder = { x: 64, y: 66 };
-              const hip = { x: 62, y: 95 };
-              const knee = { x: 88, y: 95 };
-              const ankle = { x: 94, y: 126 };
-              const hand = lerpPt({ x: 82, y: 72 }, { x: 118, y: 69 }, t);
-              const elbow = solveIK(shoulder, hand, 23, 22, 1);
-              return (
-                <g>
-                  <rect x="40" y="34" width="9" height="94" rx="3" fill={equip} />
-                  <line x1="48" y1="100" x2="88" y2="100" stroke={equipLight} strokeWidth="7" strokeLinecap="round" />
-                  <line x1="52" y1="54" x2="52" y2="96" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
-                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
-                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
-                  <AnatomicHead cx={64} cy={47} facing="right" />
-                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.32} normalOffset={-5} rx={9} ry={5.2} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
-                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={2} rx={8} ry={3} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  {type === 'cable_fly' ? (
-                    <line x1="44" y1="68" x2={hand.x} y2={hand.y} stroke={accent} strokeWidth="1.8" strokeDasharray="3 2" />
-                  ) : (
-                    <line x1={hand.x} y1="52" x2={hand.x} y2="86" stroke={equipLight} strokeWidth="4.5" strokeLinecap="round" />
-                  )}
-                  <circle cx={hand.x} cy={hand.y} r="4.2" fill={accent} />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                  <JointDot p={hip} />
-                  <path d="M88 50 L124 50" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
-                </g>
-              );
-            }
-
-            case 'dips': {
-              const yOff = lerp(14, -4, t);
-              const shoulder = { x: 84, y: 54 + yOff };
-              const hip = { x: 70, y: 84 + yOff };
-              const knee = { x: 68, y: 108 + yOff };
-              const hand = { x: 84, y: 88 };
-              const elbow = solveIK(shoulder, hand, 22, 20, -1);
-              return (
-                <g>
-                  <line x1="42" y1="88" x2="120" y2="88" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
-                  <line x1="48" y1="88" x2="48" y2="128" stroke={equip} strokeWidth="5" />
-                  <line x1="114" y1="88" x2="114" y2="128" stroke={equip} strokeWidth="5" />
-                  <TaperedLimb p1={hip} p2={knee} w1={9.5} w2={7} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
-                  <AnatomicHead cx={88} cy={40 + yOff} facing="right" />
-                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.35} normalOffset={-5} rx={8.5} ry={5} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
-                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-2} rx={8} ry={3.2} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  <circle cx={hand.x} cy={hand.y} r="4.2" fill={accent} />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                  <path d="M128 84 L128 42" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
-                </g>
-              );
-            }
-
-            case 'tricep_pushdown': {
-              const shoulder = { x: 60, y: 54 };
-              const hip = { x: 62, y: 88 };
-              const knee = { x: 62, y: 108 };
-              const ankle = { x: 60, y: 126 };
-              const elbow = { x: 65, y: 76 };
-              const ang = lerp(-20, 72, t) * (Math.PI / 180);
-              const hand = { x: elbow.x + Math.cos(ang) * 23, y: elbow.y + Math.sin(ang) * 23 };
-              return (
-                <g>
-                  <rect x="122" y="16" width="8" height="112" rx="2" fill={equip} />
-                  <line x1="124" y1="20" x2="90" y2="20" stroke={equipLight} strokeWidth="5" />
-                  <line x1="92" y1="20" x2={hand.x} y2={hand.y} stroke={accent} strokeWidth="2" strokeDasharray="3 2" />
-                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
-                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
-                  <AnatomicHead cx={60} cy={38} facing="right" />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
-                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-3} rx={9} ry={4} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  <MuscleBelly p1={elbow} p2={hand} tPos={0.45} normalOffset={0} rx={7} ry={2.5} fill={secondary} opacity={sOpacity} />
-                  <circle cx={hand.x} cy={hand.y} r="4.5" fill={accent} />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                  <path d="M106 66 L106 102" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
-                </g>
-              );
-            }
-
-            case 'french_press': {
-              const shoulder = { x: 66, y: 90 };
-              const hip = { x: 102, y: 94 };
-              const knee = { x: 118, y: 100 };
-              const ankle = { x: 122, y: 126 };
-              const elbow = { x: 56, y: 66 };
-              const ang = lerp(165, 275, t) * (Math.PI / 180);
-              const hand = { x: elbow.x + Math.cos(ang) * 24, y: elbow.y + Math.sin(ang) * 24 };
-              return (
-                <g>
-                  <rect x="34" y="102" width="90" height="7" rx="3" fill={equipLight} />
-                  <line x1="46" y1="109" x2="46" y2="128" stroke={equip} strokeWidth="5" />
-                  <line x1="112" y1="109" x2="112" y2="128" stroke={equip} strokeWidth="5" />
-                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
-                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
-                  <AnatomicHead cx={44} cy={90} facing="up-right" r={6.8} />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
-                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-3} rx={9} ry={4} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  <rect x={hand.x - 8} y={hand.y - 4} width="16" height="8" rx="2.5" fill={accent} />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                </g>
-              );
-            }
-
-            case 'lat_pulldown': {
-              const shoulder = { x: 72, y: 64 };
-              const hip = { x: 72, y: 96 };
-              const knee = { x: 96, y: 96 };
-              const ankle = { x: 100, y: 126 };
-              const hand = lerpPt({ x: 86, y: 30 }, { x: 84, y: 62 }, t);
-              const elbow = solveIK(shoulder, hand, 22, 21, 1);
-              return (
-                <g>
-                  <rect x="122" y="16" width="8" height="112" rx="2" fill={equip} />
-                  <line x1="124" y1="20" x2="82" y2="20" stroke={equipLight} strokeWidth="5" />
-                  <line x1="86" y1="20" x2={hand.x} y2={hand.y} stroke={accent} strokeWidth="2" strokeDasharray="3 2" />
-                  <line x1="54" y1="100" x2="96" y2="100" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
-                  <circle cx="94" cy="92" r="5" fill={equip} />
-                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
-                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
-                  <AnatomicHead cx={74} cy={50} facing="right" />
-                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.5} normalOffset={5} rx={11} ry={5.5} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
-                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-2} rx={8} ry={3} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  <line x1={hand.x - 10} y1={hand.y} x2={hand.x + 10} y2={hand.y} stroke={accent} strokeWidth="4.5" strokeLinecap="round" />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                  <path d="M110 34 L110 70" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
-                </g>
-              );
-            }
-
-            case 'tbar_row':
-            case 'seated_row': {
-              const shoulder = { x: 72, y: 64 };
-              const hip = { x: 64, y: 96 };
-              const knee = { x: 92, y: 104 };
-              const ankle = { x: 100, y: 126 };
-              const hand = lerpPt({ x: 112, y: 74 }, { x: 76, y: 76 }, t);
-              const elbow = solveIK(shoulder, hand, 23, 22, 1);
-              return (
-                <g>
-                  <rect x="82" y="60" width="9" height="34" rx="3" fill={equipLight} />
-                  <line x1="42" y1="100" x2="104" y2="100" stroke={equip} strokeWidth="6" strokeLinecap="round" />
-                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
-                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
-                  <AnatomicHead cx={74} cy={48} facing="right" />
-                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.42} normalOffset={5} rx={11} ry={5.5} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
-                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-2} rx={8} ry={3} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  <circle cx={hand.x} cy={hand.y} r="4.5" fill={accent} />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                  <path d="M116 56 L84 56" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
-                </g>
-              );
-            }
-
-            case 'cable_pullover': {
-              const shoulder = { x: 70, y: 58 };
-              const hip = { x: 54, y: 86 };
-              const knee = { x: 58, y: 108 };
-              const ankle = { x: 54, y: 126 };
-              const ang = lerp(-24, 86, t) * (Math.PI / 180);
-              const hand = { x: shoulder.x + Math.cos(ang) * 42, y: shoulder.y + Math.sin(ang) * 42 };
-              const elbow = solveIK(shoulder, hand, 22, 22, 1);
-              return (
-                <g>
-                  <rect x="128" y="16" width="8" height="112" rx="2" fill={equip} />
-                  <line x1="128" y1="22" x2={hand.x} y2={hand.y} stroke={accent} strokeWidth="2" strokeDasharray="3 2" />
-                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
-                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
-                  <AnatomicHead cx={76} cy={46} facing="down-right" />
-                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.48} normalOffset={5} rx={11} ry={5} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
-                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={2} rx={8} ry={3} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  <circle cx={hand.x} cy={hand.y} r="4.5" fill={accent} />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                </g>
-              );
-            }
-
-            case 'incline_curl':
-            case 'bicep_curl': {
-              const isInc = type === 'incline_curl';
-              const shoulder = { x: isInc ? 72 : 70, y: 56 };
-              const hip = { x: isInc ? 58 : 70, y: 92 };
-              const knee = { x: isInc ? 78 : 70, y: 108 };
-              const ankle = { x: isInc ? 80 : 70, y: 126 };
-              const elbow = { x: isInc ? 68 : 72, y: 80 };
-              const ang = lerp(85, -38, t) * (Math.PI / 180);
-              const hand = { x: elbow.x + Math.cos(ang) * 24, y: elbow.y + Math.sin(ang) * 24 };
-              return (
-                <g>
-                  {isInc && (
-                    <>
-                      <line x1="36" y1="126" x2="108" y2="126" stroke={plate} strokeWidth="4" />
-                      <line x1="48" y1="126" x2="78" y2="56" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
-                    </>
-                  )}
-                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
-                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
-                  <AnatomicHead cx={74} cy={41} facing="right" />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
-                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={-3} rx={9} ry={4.2} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  <MuscleBelly p1={elbow} p2={hand} tPos={0.45} normalOffset={0} rx={7} ry={2.6} fill={secondary} opacity={sOpacity} />
-                  <circle cx={hand.x} cy={hand.y} r="5.2" fill={accent} />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                </g>
-              );
-            }
-
-            case 'leg_press_high': {
-              const shoulder = { x: 48, y: 74 };
-              const hip = { x: 64, y: 108 };
-              const foot = lerpPt({ x: 102, y: 54 }, { x: 126, y: 36 }, t);
-              const knee = solveIK(hip, foot, 38, 36, -1);
-              return (
-                <g>
-                  <path d="M26 116 L64 116 L64 76" stroke={equipLight} strokeWidth="6" strokeLinecap="round" fill="none" />
-                  <line x1="74" y1="86" x2="136" y2="34" stroke={equip} strokeWidth="4" />
-                  <line x1={foot.x - 4} y1={foot.y - 14} x2={foot.x + 12} y2={foot.y + 26} stroke={equipLight} strokeWidth="7" strokeLinecap="round" />
-                  <rect x={foot.x - 4} y={foot.y - 8} width="8" height="16" rx="2.5" transform={`rotate(-24 ${foot.x} ${foot.y})`} fill={accent} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={11} fill={body} />
-                  <AnatomicHead cx={44} cy={64} facing="up-right" r={6.8} />
-                  <circle cx={hip.x} cy={hip.y} r={7.5} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={hip} p2={knee} w1={11} w2={8} fill={body} />
-                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={-3} rx={13} ry={5} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={knee} p2={foot} w1={7.5} w2={5} fill={body} />
-                  <JointDot p={hip} />
-                  <JointDot p={knee} ring={amber} />
-                  <text x="12" y="26" fill={amber} fontSize="8" fontWeight="700">PIES ALTOS · SIN BLOQUEAR</text>
-                </g>
-              );
-            }
-
-            case 'hack_squat': {
-              const drop = lerp(22, 0, t);
-              const shoulder = { x: 64 + drop * 0.4, y: 50 + drop };
-              const hip = { x: 76 + drop * 0.4, y: 80 + drop };
-              const foot = { x: 112, y: 122 };
-              const knee = solveIK(hip, foot, 32, 30, -1);
-              return (
-                <g>
-                  <line x1="46" y1="22" x2="94" y2="124" stroke={equip} strokeWidth="6" />
-                  <line x1="88" y1="124" x2="136" y2="124" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
-                  <AnatomicHead cx={shoulder.x + 2} cy={shoulder.y - 12} facing="right" />
-                  <circle cx={hip.x - 2} cy={hip.y} r={7} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={hip} p2={knee} w1={10.5} w2={8} fill={body} />
-                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={-3} rx={12} ry={4.8} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={knee} p2={foot} w1={7.5} w2={5} fill={body} />
-                  <JointDot p={hip} />
-                  <JointDot p={knee} ring={amber} />
-                </g>
-              );
-            }
-
-            case 'leg_extension': {
-              const shoulder = { x: 54, y: 50 };
-              const hip = { x: 58, y: 86 };
-              const knee = { x: 92, y: 86 };
-              const ang = lerp(65, 5, t) * (Math.PI / 180);
-              const foot = { x: knee.x + Math.cos(ang) * 34, y: knee.y + Math.sin(ang) * 34 };
-              return (
-                <g>
-                  <path d="M38 46 L46 92 L90 92" stroke={equipLight} strokeWidth="6" strokeLinecap="round" fill="none" />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
-                  <AnatomicHead cx={52} cy={38} facing="right" />
-                  <TaperedLimb p1={hip} p2={knee} w1={11} w2={8} fill={body} />
-                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={-3.5} rx={13} ry={4.8} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <path d="M126 86 A34 34 0 0 1 108 116" fill="none" stroke={amber} strokeWidth="2" strokeDasharray="3 2" />
-                  <TaperedLimb p1={knee} p2={foot} w1={7.5} w2={5} fill={body} />
-                  <circle cx={foot.x} cy={foot.y} r="5.2" fill={amber} />
-                  <JointDot p={hip} />
-                  <JointDot p={knee} ring={amber} />
-                  <text x="94" y="34" fill={amber} fontSize="8" fontWeight="700">Rango 45°–60°</text>
-                </g>
-              );
-            }
-
-            case 'leg_curl_seated': {
-              const shoulder = { x: 54, y: 50 };
-              const hip = { x: 58, y: 86 };
-              const knee = { x: 92, y: 86 };
-              const ang = lerp(12, 82, t) * (Math.PI / 180);
-              const foot = { x: knee.x + Math.cos(ang) * 34, y: knee.y + Math.sin(ang) * 34 };
-              return (
-                <g>
-                  <path d="M38 46 L46 92 L90 92" stroke={equipLight} strokeWidth="6" strokeLinecap="round" fill="none" />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
-                  <AnatomicHead cx={52} cy={38} facing="right" />
-                  <TaperedLimb p1={hip} p2={knee} w1={11} w2={8} fill={body} />
-                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={4} rx={13} ry={4.2} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={knee} p2={foot} w1={7.5} w2={5} fill={body} />
-                  <MuscleBelly p1={knee} p2={foot} tPos={0.4} normalOffset={3} rx={9} ry={3} fill={secondary} opacity={sOpacity} />
-                  <circle cx={foot.x} cy={foot.y} r="5.2" fill={accent} />
-                  <JointDot p={hip} />
-                  <JointDot p={knee} />
-                </g>
-              );
-            }
-
-            case 'hip_thrust': {
-              const shoulder = { x: 50, y: 86 };
-              const hip = { x: 84, y: lerp(112, 90, t) };
-              const foot = { x: 116, y: 126 };
-              const knee = solveIK(hip, foot, 32, 32, -1);
-              return (
-                <g>
-                  <rect x="26" y="88" width="24" height="38" rx="4" fill={equipLight} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={11} fill={body} />
-                  <AnatomicHead cx={44} cy={lerp(78, 72, t)} facing="right" />
-                  <ellipse cx={hip.x - 2} cy={hip.y + 1} rx="11" ry="8" fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <rect x={hip.x - 6} y={hip.y - 12} width="12" height="9" rx="2.5" fill="#f8fafc" />
-                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={body} />
-                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={3.5} rx={10} ry={3.2} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={knee} p2={foot} w1={7} w2={5} fill={limbBack} />
-                  <JointDot p={hip} />
-                  <JointDot p={knee} />
-                  <path d="M84 70 L84 44" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
-                </g>
-              );
-            }
-
-            case 'rdl': {
-              const torsoAngle = lerp(58, 5, t) * (Math.PI / 180);
-              const hip = { x: lerp(62, 76, t), y: 82 };
-              const shoulder = { x: hip.x + Math.sin(torsoAngle) * 38, y: hip.y - Math.cos(torsoAngle) * 38 };
-              const foot = { x: 78, y: 126 };
-              const knee = solveIK(hip, foot, 24, 24, -1);
-              const hand = { x: shoulder.x - 2, y: lerp(108, 86, t) };
-              return (
-                <g>
-                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
-                  <AnatomicHead cx={shoulder.x + 2} cy={shoulder.y - 9} facing="right" />
-                  <circle cx={hip.x - 2} cy={hip.y} r={7} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={hip} p2={knee} w1={10.5} w2={8} fill={body} />
-                  <MuscleBelly p1={hip} p2={knee} tPos={0.5} normalOffset={4} rx={10} ry={4} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={knee} p2={foot} w1={7} w2={5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hand} w1={6} w2={4.5} fill={limbBack} />
-                  <circle cx={hand.x} cy={hand.y} r="5.2" fill={accent} />
-                  <JointDot p={hip} />
-                  <JointDot p={knee} ring={amber} />
-                </g>
-              );
-            }
-
-            case 'shoulder_press': {
-              const shoulder = { x: 76, y: 58 };
-              const hip = { x: 74, y: 94 };
-              const knee = { x: 96, y: 98 };
-              const ankle = { x: 98, y: 126 };
-              const hand = lerpPt({ x: 80, y: 54 }, { x: 78, y: 20 }, t);
-              const elbow = solveIK(shoulder, hand, 20, 20, -1);
-              return (
-                <g>
-                  <line x1="60" y1="48" x2="62" y2="98" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
-                  <line x1="58" y1="98" x2="94" y2="98" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
-                  <TaperedLimb p1={hip} p2={knee} w1={10} w2={7.5} fill={limbBack} />
-                  <TaperedLimb p1={knee} p2={ankle} w1={7} w2={5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
-                  <AnatomicHead cx={76} cy={43} facing="right" />
-                  <circle cx={shoulder.x} cy={shoulder.y} r={7.2} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7.5} w2={5.5} fill={body} />
-                  <MuscleBelly p1={shoulder} p2={elbow} tPos={0.5} normalOffset={2} rx={8} ry={3} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  <rect x={hand.x - 8} y={hand.y - 4} width="16" height="8" rx="2.5" fill={accent} />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                </g>
-              );
-            }
-
-            case 'lateral_raise':
-            case 'cable_lateral_raise': {
-              const shoulder = { x: 72, y: 54 };
-              const hip = { x: 70, y: 90 };
-              const ankle = { x: 70, y: 126 };
-              const ang = lerp(82, 8, t) * (Math.PI / 180);
-              const hand = { x: shoulder.x + Math.cos(ang) * 32, y: shoulder.y + Math.sin(ang) * 32 };
-              const elbow = solveIK(shoulder, hand, 18, 17, 1);
-              return (
-                <g>
-                  <TaperedLimb p1={hip} p2={ankle} w1={10} w2={5.5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={13} w2={10} fill={body} />
-                  <AnatomicHead cx={72} cy={38} facing="right" />
-                  <circle cx={shoulder.x} cy={shoulder.y} r={7.5} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7} w2={5.5} fill={body} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  <circle cx={hand.x} cy={hand.y} r="4.5" fill={accent} />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                </g>
-              );
-            }
-
-            case 'reverse_fly': {
-              const shoulder = { x: 88, y: 74 };
-              const hip = { x: 66, y: 100 };
-              const hand = lerpPt({ x: 96, y: 110 }, { x: 118, y: 74 }, t);
-              const elbow = solveIK(shoulder, hand, 20, 19, -1);
-              return (
-                <g>
-                  <line x1="40" y1="124" x2="112" y2="124" stroke={plate} strokeWidth="4" />
-                  <line x1="54" y1="124" x2="94" y2="76" stroke={equipLight} strokeWidth="6" strokeLinecap="round" />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
-                  <AnatomicHead cx={98} cy={62} facing="down-right" r={6.8} />
-                  <circle cx={shoulder.x - 2} cy={shoulder.y - 2} r={7.2} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.35} normalOffset={-4} rx={8} ry={4} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={7} w2={5.5} fill={body} />
-                  <TaperedLimb p1={elbow} p2={hand} w1={5.5} w2={4} fill={body} />
-                  <circle cx={hand.x} cy={hand.y} r="4.5" fill={accent} />
-                  <JointDot p={shoulder} />
-                  <JointDot p={elbow} />
-                </g>
-              );
-            }
-
-            case 'calf_press':
-            case 'calf_seated': {
-              const heelY = lerp(112, 92, t);
-              const knee = { x: 68, y: 42 };
-              const ankle = { x: 68, y: heelY };
-              const toe = { x: 98, y: 104 };
-              return (
-                <g>
-                  <line x1="34" y1="118" x2="126" y2="118" stroke={equipLight} strokeWidth="5" />
-                  <rect x="88" y="104" width="24" height="14" rx="2.5" fill={equip} />
-                  <TaperedLimb p1={knee} p2={ankle} w1={11} w2={7} fill={body} />
-                  <MuscleBelly p1={knee} p2={ankle} tPos={0.42} normalOffset={5} rx={15} ry={5.5} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <TaperedLimb p1={ankle} p2={toe} w1={7} w2={5} fill={body} />
-                  <JointDot p={ankle} />
-                  <path d="M122 106 L122 72" stroke={accent} strokeWidth="2" strokeDasharray="4 3" markerEnd="url(#arrow)" />
-                </g>
-              );
-            }
-
-            default: {
-              const shoulder = { x: 52, y: 86 };
-              const hip = { x: 94, y: 88 };
-              const foot = { x: 128, y: 108 };
-              const elbow = { x: 48, y: 108 };
-              return (
-                <g>
-                  <line x1="20" y1="114" x2="140" y2="114" stroke={equip} strokeWidth="4" strokeLinecap="round" />
-                  <TaperedLimb p1={shoulder} p2={hip} w1={12} w2={10} fill={body} />
-                  <AnatomicHead cx={42} cy={78} facing="down-right" r={6.8} />
-                  <MuscleBelly p1={shoulder} p2={hip} tPos={0.55} normalOffset={4} rx={14} ry={5} fill={primary} opacity={pOpacity} filter={pFilter} />
-                  <circle cx={hip.x} cy={hip.y} r={6.5} fill={secondary} opacity={sOpacity} />
-                  <TaperedLimb p1={hip} p2={foot} w1={9} w2={5.5} fill={limbBack} />
-                  <TaperedLimb p1={shoulder} p2={elbow} w1={6.5} w2={4.5} fill={limbBack} />
-                  <JointDot p={shoulder} />
-                  <JointDot p={hip} />
-                </g>
-              );
-            }
-          }
-        };
-
-        const renderSecondView = () => {
-          const { accent, primary, secondary, pOpacity, sOpacity, pFilter, amber, body, limbBack } = palette;
-          const isPosterior = Boolean(SECOND_VIEW_LABELS[type]);
-
-          if (['incline_press', 'chest_press_machine', 'cable_fly', 'dips'].includes(type)) {
-            const shL = { x: 64, y: 58 };
-            const shR = { x: 96, y: 58 };
-            const handL = lerpPt({ x: 36, y: 68 }, { x: 66, y: 54 }, t);
-            const handR = lerpPt({ x: 124, y: 68 }, { x: 94, y: 54 }, t);
-            const elL = solveIK(shL, handL, 20, 19, 1);
-            const elR = solveIK(shR, handR, 20, 19, -1);
-            return (
-              <g>
-                <AnatomicHead cx={80} cy={40} facing="front" />
-                <rect x="64" y="52" width="32" height="38" rx="9" fill={body} />
-                <path d="M65 56 Q80 68 95 56 L95 72 Q80 80 65 72 Z" fill={primary} opacity={pOpacity} filter={pFilter} />
-                <circle cx={shL.x} cy={shL.y} r="5" fill={secondary} opacity={sOpacity} />
-                <circle cx={shR.x} cy={shR.y} r="5" fill={secondary} opacity={sOpacity} />
-                <TaperedLimb p1={shL} p2={elL} w1={7} w2={5.5} fill={body} />
-                <TaperedLimb p1={elL} p2={handL} w1={5.5} w2={4} fill={body} />
-                <TaperedLimb p1={shR} p2={elR} w1={7} w2={5.5} fill={body} />
-                <TaperedLimb p1={elR} p2={handR} w1={5.5} w2={4} fill={body} />
-                <circle cx={handL.x} cy={handL.y} r="4.5" fill={accent} />
-                <circle cx={handR.x} cy={handR.y} r="4.5" fill={accent} />
-                <JointDot p={elL} />
-                <JointDot p={elR} />
-                <text x="80" y="122" textAnchor="middle" fill="#94a3b8" fontSize="8" fontWeight="700">Codos 45°–60° (no en T)</text>
-              </g>
-            );
-          }
-
-          if (['lat_pulldown', 'tbar_row', 'seated_row', 'cable_pullover', 'reverse_fly'].includes(type)) {
-            const shL = { x: 64, y: 56 };
-            const shR = { x: 96, y: 56 };
-            const isVertical = type === 'lat_pulldown';
-            const handL = isVertical ? lerpPt({ x: 38, y: 26 }, { x: 46, y: 56 }, t) : lerpPt({ x: 44, y: 74 }, { x: 52, y: 66 }, t);
-            const handR = isVertical ? lerpPt({ x: 122, y: 26 }, { x: 114, y: 56 }, t) : lerpPt({ x: 116, y: 74 }, { x: 108, y: 66 }, t);
-            const elL = solveIK(shL, handL, 21, 20, -1);
-            const elR = solveIK(shR, handR, 21, 20, 1);
-            return (
-              <g>
-                <AnatomicHead cx={80} cy={38} facing="back" />
-                <path d="M62 52 L98 52 L92 92 L68 92 Z" fill={body} />
-                <path d="M64 56 L80 64 L76 88 L68 86 Z" fill={primary} opacity={pOpacity} filter={pFilter} />
-                <path d="M96 56 L80 64 L84 88 L92 86 Z" fill={primary} opacity={pOpacity} filter={pFilter} />
-                <TaperedLimb p1={shL} p2={elL} w1={7} w2={5.5} fill={body} />
-                <TaperedLimb p1={elL} p2={handL} w1={5.5} w2={4} fill={body} />
-                <TaperedLimb p1={shR} p2={elR} w1={7} w2={5.5} fill={body} />
-                <TaperedLimb p1={elR} p2={handR} w1={5.5} w2={4} fill={body} />
-                {isVertical && <line x1={handL.x - 6} y1={handL.y} x2={handR.x + 6} y2={handR.y} stroke={accent} strokeWidth="4" strokeLinecap="round" />}
-                {!isVertical && (
-                  <>
-                    <circle cx={handL.x} cy={handL.y} r="4.5" fill={accent} />
-                    <circle cx={handR.x} cy={handR.y} r="4.5" fill={accent} />
-                  </>
-                )}
-                <JointDot p={elL} />
-                <JointDot p={elR} />
-                <text x="80" y="122" textAnchor="middle" fill="#94a3b8" fontSize="8" fontWeight="700">Escápulas deprimidas</text>
-              </g>
-            );
-          }
-
-          if (['leg_press_high', 'hack_squat', 'leg_extension', 'leg_curl_seated', 'hip_thrust', 'rdl', 'abductor_glute', 'calf_press', 'calf_seated'].includes(type)) {
-            const spread = type === 'abductor_glute' ? lerp(8, 26, t) : 14;
-            const kneeY = lerp(88, 78, t);
-            const hipL = { x: 70, y: 66 };
-            const hipR = { x: 90, y: 66 };
-            const kneeL = { x: 68 - spread * 0.4, y: kneeY };
-            const kneeR = { x: 92 + spread * 0.4, y: kneeY };
-            const footL = { x: 64 - spread * 0.6, y: 118 };
-            const footR = { x: 96 + spread * 0.6, y: 118 };
-            return (
-              <g>
-                <AnatomicHead cx={80} cy={30} facing={isPosterior ? 'back' : 'front'} r={6.5} />
-                <rect x="66" y="40" width="28" height="28" rx="7" fill={body} />
-                <TaperedLimb p1={hipL} p2={kneeL} w1={10} w2={7.5} fill={body} />
-                <TaperedLimb p1={hipR} p2={kneeR} w1={10} w2={7.5} fill={body} />
-                <MuscleBelly p1={hipL} p2={kneeL} tPos={0.5} rx={11} ry={4.5} fill={primary} opacity={pOpacity} filter={pFilter} />
-                <MuscleBelly p1={hipR} p2={kneeR} tPos={0.5} rx={11} ry={4.5} fill={primary} opacity={pOpacity} filter={pFilter} />
-                <TaperedLimb p1={kneeL} p2={footL} w1={7} w2={5} fill={limbBack} />
-                <TaperedLimb p1={kneeR} p2={footR} w1={7} w2={5} fill={limbBack} />
-                <JointDot p={kneeL} ring={amber} />
-                <JointDot p={kneeR} />
-                <text x="80" y="132" textAnchor="middle" fill={amber} fontSize="7.8" fontWeight="700">Alineación rodilla-pie (10–15°)</text>
-              </g>
-            );
-          }
-
-          const shL = { x: 64, y: 54 };
-          const shR = { x: 96, y: 54 };
-          const isPress = type === 'shoulder_press';
-          const isLat = type === 'lateral_raise' || type === 'cable_lateral_raise';
-          const lift = type === 'shrugs' ? lerp(0, -8, t) : 0;
-          const handL = isPress
-            ? lerpPt({ x: 46, y: 48 }, { x: 54, y: 20 }, t)
-            : isLat
-            ? lerpPt({ x: 54, y: 90 }, { x: 30, y: 54 }, t)
-            : lerpPt({ x: 56, y: 92 + lift }, { x: 58, y: 62 + lift }, t);
-          const handR = isPress
-            ? lerpPt({ x: 114, y: 48 }, { x: 106, y: 20 }, t)
-            : isLat
-            ? lerpPt({ x: 106, y: 90 }, { x: 130, y: 54 }, t)
-            : lerpPt({ x: 104, y: 92 + lift }, { x: 102, y: 62 + lift }, t);
-          const elL = solveIK(shL, handL, 20, 19, 1);
-          const elR = solveIK(shR, handR, 20, 19, -1);
-
-          return (
-            <g>
-              <AnatomicHead cx={80} cy={36} facing="front" />
-              <rect x="66" y="48" width="28" height="40" rx="8" fill={body} />
-              <circle cx={shL.x} cy={shL.y + lift} r="7" fill={primary} opacity={pOpacity} filter={pFilter} />
-              <circle cx={shR.x} cy={shR.y + lift} r="7" fill={primary} opacity={pOpacity} filter={pFilter} />
-              <TaperedLimb p1={shL} p2={elL} w1={7} w2={5.5} fill={body} />
-              <TaperedLimb p1={elL} p2={handL} w1={5.5} w2={4} fill={body} />
-              <TaperedLimb p1={shR} p2={elR} w1={7} w2={5.5} fill={body} />
-              <TaperedLimb p1={elR} p2={handR} w1={5.5} w2={4} fill={body} />
-              <circle cx={handL.x} cy={handL.y} r="4.5" fill={accent} />
-              <circle cx={handR.x} cy={handR.y} r="4.5" fill={accent} />
-              <JointDot p={elL} />
-              <JointDot p={elR} />
-              <text x="80" y="122" textAnchor="middle" fill="#94a3b8" fontSize="8" fontWeight="700">Simetría y plano escapular</text>
-            </g>
-          );
-        };
-
-        const renderSvgDefs = () => (
-          <defs>
-            <marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
-              <path d="M0,0 L6,3 L0,6 Z" fill="#10b981" />
-            </marker>
-            <filter id="muscle-glow" x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation="2.6" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-        );
 
         if (mini) {
           return (
-            <div className="w-20 h-20 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0 overflow-hidden">
-              <svg viewBox="0 0 160 140" className="w-full h-full">
-                {renderSvgDefs()}
-                {renderSideView()}
-              </svg>
+            <div className="w-20 h-20 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0 overflow-hidden p-1.5">
+              {imgError ? (
+                <Dumbbell className="w-7 h-7 text-slate-600" />
+              ) : (
+                <img
+                  src={`./assets/exercises/${slug}/frame-1.svg`}
+                  alt={label || muscleMeta.primaryMuscle}
+                  loading="lazy"
+                  onError={() => setImgError(true)}
+                  className="w-full h-full object-contain opacity-95 select-none pointer-events-none"
+                />
+              )}
             </div>
           );
         }
 
         return (
           <div className="rounded-2xl bg-[#0b0f14] border border-slate-800 overflow-hidden">
-            <div className="px-2.5 py-2 bg-slate-950/90 border-b border-slate-800/80 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-800">
-                {[
-                  { id: 'dual', label: 'Doble vista' },
-                  { id: 'side', label: 'Lateral' },
-                  { id: 'front', label: secondViewLabel === 'VISTA POSTERIOR' ? 'Posterior' : 'Frontal' }
-                ].map((v) => (
+            <div className="px-3 py-2 bg-slate-950/90 border-b border-slate-800/80 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3].map((f) => (
                   <button
-                    key={v.id}
-                    onClick={() => setViewMode(v.id)}
-                    className={`px-2 py-1 rounded-md text-[10px] font-bold transition-all ${
-                      viewMode === v.id ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+                    key={f}
+                    type="button"
+                    onClick={() => selectFrame(f)}
+                    className={`w-6 h-6 rounded-md text-[10px] font-extrabold transition-all ${
+                      activeFrame === f
+                        ? 'bg-emerald-500 text-slate-950 shadow-sm shadow-emerald-500/30'
+                        : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200'
                     }`}
+                    title={FRAME_LABELS[f]}
                   >
-                    {v.label}
+                    {f}
                   </button>
                 ))}
               </div>
 
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 shrink-0">
-                {phaseLabel}
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 shrink-0">
+                {FRAME_LABELS[activeFrame]}
               </span>
             </div>
 
-            <div className={`grid ${viewMode === 'dual' ? 'grid-cols-2 divide-x divide-slate-800/80' : 'grid-cols-1'}`}>
-              {(viewMode === 'dual' || viewMode === 'side') && (
-                <div className="relative h-52 sm:h-60 flex items-center justify-center">
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-[9px] font-extrabold tracking-wider text-slate-300">
-                    VISTA LATERAL
-                  </span>
-                  <svg viewBox="0 0 160 140" className="w-full h-full max-w-[300px] pt-3">
-                    {renderSvgDefs()}
-                    {renderSideView()}
-                  </svg>
+            <div className="relative h-60 sm:h-64 flex items-center justify-center bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.08),transparent_68%)] p-3">
+              {imgError ? (
+                <div className="text-center space-y-2 text-slate-500">
+                  <Dumbbell className="w-10 h-10 mx-auto" />
+                  <p className="text-xs">Ilustración no disponible</p>
                 </div>
+              ) : (
+                [1, 2, 3].map((f) => (
+                  <img
+                    key={`${slug}-${f}`}
+                    src={`./assets/exercises/${slug}/frame-${f}.svg`}
+                    alt={`${label || muscleMeta.primaryMuscle} — ${FRAME_LABELS[f]}`}
+                    onError={() => setImgError(true)}
+                    className={`absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] object-contain select-none pointer-events-none transition-opacity duration-200 ${
+                      activeFrame === f ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                ))
               )}
 
-              {(viewMode === 'dual' || viewMode === 'front') && (
-                <div className="relative h-52 sm:h-60 flex items-center justify-center">
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-[9px] font-extrabold tracking-wider text-sky-300">
-                    {secondViewLabel}
-                  </span>
-                  <svg viewBox="0 0 160 140" className="w-full h-full max-w-[300px] pt-3">
-                    {renderSvgDefs()}
-                    {renderSecondView()}
-                  </svg>
-                </div>
-              )}
+              <span className="absolute bottom-2 right-2.5 text-[9px] text-slate-500/80 select-none">
+                Workout Guide / Everkinetic · CC BY-SA 4.0
+              </span>
             </div>
 
             <div className="px-3 py-2 bg-slate-950/90 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="relative flex h-2.5 w-2.5 shrink-0">
-                  {showMuscles && (
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+                  {isPlaying && (
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
                   )}
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
                 </span>
-                <span className="font-extrabold text-rose-300 truncate">{muscleMeta.primaryMuscle}</span>
-                <span className="px-1.5 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-200 shrink-0">
-                  {muscleState}
-                </span>
+                <span className="font-extrabold text-emerald-300 truncate">{muscleMeta.primaryMuscle}</span>
               </div>
 
               <div className="flex items-center gap-1.5 text-[10px] text-amber-300/90">
@@ -1851,44 +1068,48 @@
 
             <div className="flex items-center gap-1.5 p-2.5 bg-slate-900/90 border-t border-slate-800">
               <button
-                onClick={() => setMode('start')}
+                type="button"
+                onClick={() => selectFrame(1)}
                 className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
-                  mode === 'start' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'
+                  !isPlaying && activeFrame === 1 ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'
                 }`}
               >
                 Inicio
               </button>
               <button
-                onClick={() => setMode('end')}
+                type="button"
+                onClick={() => selectFrame(2)}
                 className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
-                  mode === 'end' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'
+                  !isPlaying && activeFrame === 2 ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'
+                }`}
+              >
+                Media
+              </button>
+              <button
+                type="button"
+                onClick={() => selectFrame(3)}
+                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                  !isPlaying && activeFrame === 3 ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'
                 }`}
               >
                 Fin
               </button>
               <button
-                onClick={() => setMode((m) => (m === 'animate' ? 'start' : 'animate'))}
-                className={`flex-[1.2] py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
-                  mode === 'animate' ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20' : 'bg-slate-800 text-slate-300'
+                type="button"
+                onClick={() => setIsPlaying((p) => !p)}
+                className={`flex-[1.3] py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                  isPlaying ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20' : 'bg-slate-800 text-slate-300'
                 }`}
               >
-                {mode === 'animate' ? '⏸ Pausar' : '▶ Animar'}
+                {isPlaying ? '⏸ Pausar' : '▶ Animar'}
               </button>
               <button
+                type="button"
                 onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
                 className="px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-950 border border-slate-700 text-emerald-400 active:scale-95"
+                title="Cambiar velocidad"
               >
                 {speed}x
-              </button>
-              <button
-                onClick={() => setShowMuscles((v) => !v)}
-                className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
-                  showMuscles
-                    ? 'bg-rose-500/20 border-rose-500/40 text-rose-300'
-                    : 'bg-slate-950 border-slate-700 text-slate-400'
-                }`}
-              >
-                Músculos
               </button>
             </div>
           </div>
@@ -2387,7 +1608,13 @@
                               >
                                 <div className="p-3 flex gap-3 items-center">
                                   <button onClick={() => openExerciseModal(ex)} className="shrink-0">
-                                    <ExerciseDiagram type={ex.diagram} mini />
+                                    <ExerciseDiagram
+                                      type={ex.diagram}
+                                      exerciseId={ex.id}
+                                      variant={blk}
+                                      label={variant.name}
+                                      mini
+                                    />
                                   </button>
 
                                   <div className="flex-1 min-w-0">
@@ -2581,6 +1808,41 @@
                         ))
                       )}
                     </div>
+
+
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-1.5 text-[11px] text-slate-400">
+                      <p className="text-xs font-bold text-slate-200">Créditos de ilustraciones</p>
+                      <p className="leading-relaxed">
+                        Ilustraciones de ejercicios procedentes de{' '}
+                        <a
+                          href="https://github.com/bryllim/workout-guide"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 underline underline-offset-2"
+                        >
+                          Workout Guide (Bryl Lim)
+                        </a>
+                        , basadas en el trabajo original de{' '}
+                        <a
+                          href="https://github.com/everkinetic/data"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 underline underline-offset-2"
+                        >
+                          Everkinetic
+                        </a>
+                        , bajo licencia{' '}
+                        <a
+                          href="https://creativecommons.org/licenses/by-sa/4.0/"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 underline underline-offset-2"
+                        >
+                          CC BY-SA 4.0
+                        </a>
+                        .
+                      </p>
+                    </div>
                   </div>
                 )}
 
@@ -2683,6 +1945,40 @@
                         </div>
                       )}
                     </div>
+
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-1.5 text-[11px] text-slate-400">
+                      <p className="text-xs font-bold text-slate-200">Créditos de ilustraciones</p>
+                      <p className="leading-relaxed">
+                        Ilustraciones de ejercicios procedentes de{' '}
+                        <a
+                          href="https://github.com/bryllim/workout-guide"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 underline underline-offset-2"
+                        >
+                          Workout Guide (Bryl Lim)
+                        </a>
+                        , basadas en el trabajo original de{' '}
+                        <a
+                          href="https://github.com/everkinetic/data"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 underline underline-offset-2"
+                        >
+                          Everkinetic
+                        </a>
+                        , bajo licencia{' '}
+                        <a
+                          href="https://creativecommons.org/licenses/by-sa/4.0/"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 underline underline-offset-2"
+                        >
+                          CC BY-SA 4.0
+                        </a>
+                        .
+                      </p>
+                    </div>
                   </div>
                 )}
               </main>
@@ -2776,7 +2072,16 @@
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                      <ExerciseDiagram type={activeExercise.diagram} />
+                      <ExerciseDiagram
+                        type={activeExercise.diagram}
+                        exerciseId={activeExercise.id}
+                        variant={getEffectiveBlock(activeExercise.id)}
+                        label={
+                          getEffectiveBlock(activeExercise.id) === 'A'
+                            ? activeExercise.variantA.name
+                            : activeExercise.variantB.name
+                        }
+                      />
 
                       <div className="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
                         {[
@@ -2993,6 +2298,41 @@
                           </div>
                         </div>
                       )}
+                    </div>
+
+
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-1.5 text-[11px] text-slate-400">
+                      <p className="text-xs font-bold text-slate-200">Créditos de ilustraciones</p>
+                      <p className="leading-relaxed">
+                        Ilustraciones de ejercicios procedentes de{' '}
+                        <a
+                          href="https://github.com/bryllim/workout-guide"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 underline underline-offset-2"
+                        >
+                          Workout Guide (Bryl Lim)
+                        </a>
+                        , basadas en el trabajo original de{' '}
+                        <a
+                          href="https://github.com/everkinetic/data"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 underline underline-offset-2"
+                        >
+                          Everkinetic
+                        </a>
+                        , bajo licencia{' '}
+                        <a
+                          href="https://creativecommons.org/licenses/by-sa/4.0/"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 underline underline-offset-2"
+                        >
+                          CC BY-SA 4.0
+                        </a>
+                        .
+                      </p>
                     </div>
                   </div>
                 </div>
