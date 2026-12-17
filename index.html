@@ -39,6 +39,10 @@
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
+    <!-- Firebase App + Cloud Firestore (sincronización multidispositivo) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
     <style>
       html,
       body {
@@ -269,10 +273,35 @@
       );
 
       // =======================================================================
-      // 1. CONSTANTES DE ALMACENAMIENTO Y AUDIO
+      // 1. CONSTANTES DE ALMACENAMIENTO, FIREBASE Y AUDIO
       // =======================================================================
 
       const STORAGE_KEY = 'rutina_pro_ab_v1';
+      const SYNC_ID_KEY = 'rutina_pro_sync_id_v1';
+      const DEFAULT_SYNC_ID = 'rutina-vicmac';
+
+      const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyDr5iR8arqRk8_lfQjjVr0GVAHKSCOv9bo',
+        authDomain: 'entrenamiento-6b4d6.firebaseapp.com',
+        projectId: 'entrenamiento-6b4d6',
+        storageBucket: 'entrenamiento-6b4d6.firebasestorage.app',
+        messagingSenderId: '441345472765',
+        appId: '1:441345472765:web:2f7f0cb711b07fdcf82694',
+        measurementId: 'G-7YW5GRBRE8'
+      };
+
+      let firestoreDb = null;
+      try {
+        if (window.firebase && FIREBASE_CONFIG.apiKey) {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          firestoreDb = firebase.firestore();
+          firestoreDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+        }
+      } catch (e) {
+        firestoreDb = null;
+      }
 
       function playBeepSound() {
         try {
@@ -1220,10 +1249,26 @@
         const [toast, setToast] = useState(null);
         const [confirmReset, setConfirmReset] = useState(false);
 
+        const [syncId, setSyncId] = useState(() => {
+          try {
+            return localStorage.getItem(SYNC_ID_KEY) || DEFAULT_SYNC_ID;
+          } catch (e) {
+            return DEFAULT_SYNC_ID;
+          }
+        });
+        const [syncIdDraft, setSyncIdDraft] = useState(syncId);
+        const [syncStatus, setSyncStatus] = useState(firestoreDb ? 'connecting' : 'offline');
+        const [syncError, setSyncError] = useState('');
+
         const [restSecondsLeft, setRestSecondsLeft] = useState(0);
         const [restRunning, setRestRunning] = useState(false);
         const timerRef = useRef(null);
         const fileInputRef = useRef(null);
+        const hydratedRef = useRef(false);
+        const isRemoteApplyingRef = useRef(false);
+        const localUpdatedAtRef = useRef(0);
+        const latestStateRef = useRef({ logs: {}, notes: {}, completedDays: {}, settings: { defaultRestSec: 90, soundEnabled: true }, selectedWeek: 1 });
+        const syncDebounceRef = useRef(null);
 
         const weekBlock = selectedWeek === 1 || selectedWeek === 3 ? 'A' : 'B';
 
@@ -1232,7 +1277,20 @@
           setTimeout(() => setToast(null), 2600);
         };
 
-        // Cargar datos persistentes al arrancar
+        const pushToFirestore = async (targetSyncId, payload) => {
+          if (!firestoreDb || !targetSyncId) return;
+          try {
+            setSyncStatus('syncing');
+            await firestoreDb.collection('routines').doc(targetSyncId).set(payload, { merge: true });
+            setSyncStatus('synced');
+            setSyncError('');
+          } catch (err) {
+            setSyncStatus('error');
+            setSyncError(err?.code === 'permission-denied' ? 'Permiso denegado en reglas de Firestore' : (err?.message || 'Error de conexión'));
+          }
+        };
+
+        // Cargar datos persistentes locales al arrancar
         useEffect(() => {
           try {
             const raw = localStorage.getItem(STORAGE_KEY);
@@ -1243,23 +1301,132 @@
               if (parsed.completedDays) setCompletedDays(parsed.completedDays);
               if (parsed.settings) setSettings((s) => ({ ...s, ...parsed.settings }));
               if (parsed.selectedWeek) setSelectedWeek(parsed.selectedWeek);
+              if (parsed.updatedAt) localUpdatedAtRef.current = parsed.updatedAt;
             }
           } catch (e) {
             // Fallback limpio
+          } finally {
+            hydratedRef.current = true;
           }
         }, []);
 
-        // Guardar automáticamente en localStorage
+        // Mantener snapshot actualizado en ref para lecturas síncronas
         useEffect(() => {
+          latestStateRef.current = { logs, notes, completedDays, settings, selectedWeek };
+        }, [logs, notes, completedDays, settings, selectedWeek]);
+
+        // Guardar automáticamente en localStorage y sincronizar con Firestore
+        useEffect(() => {
+          if (!hydratedRef.current) return;
+          const isRemote = isRemoteApplyingRef.current;
+          if (!isRemote) {
+            localUpdatedAtRef.current = Date.now();
+          }
+          const payload = {
+            logs,
+            notes,
+            completedDays,
+            settings,
+            selectedWeek,
+            updatedAt: localUpdatedAtRef.current
+          };
           try {
-            localStorage.setItem(
-              STORAGE_KEY,
-              JSON.stringify({ logs, notes, completedDays, settings, selectedWeek })
-            );
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
           } catch (e) {
             // Ignorar si el almacenamiento está restringido
           }
-        }, [logs, notes, completedDays, settings, selectedWeek]);
+
+          if (isRemote) {
+            isRemoteApplyingRef.current = false;
+            return;
+          }
+          if (!firestoreDb || !syncId) return;
+
+          clearTimeout(syncDebounceRef.current);
+          syncDebounceRef.current = setTimeout(() => {
+            pushToFirestore(syncId, payload);
+          }, 550);
+
+          return () => clearTimeout(syncDebounceRef.current);
+        }, [logs, notes, completedDays, settings, selectedWeek, syncId]);
+
+        // Escucha en tiempo real desde Firebase Firestore
+        useEffect(() => {
+          if (!firestoreDb || !syncId) {
+            setSyncStatus('offline');
+            return undefined;
+          }
+          setSyncStatus('connecting');
+          setSyncError('');
+          const docRef = firestoreDb.collection('routines').doc(syncId);
+
+          const unsubscribe = docRef.onSnapshot(
+            (snap) => {
+              if (snap.exists) {
+                const remote = snap.data() || {};
+                const remoteUpdatedAt = Number(remote.updatedAt || 0);
+                const localUpdatedAt = Number(localUpdatedAtRef.current || 0);
+                const cur = latestStateRef.current;
+                const localHasData =
+                  Object.keys(cur.logs || {}).length > 0 ||
+                  Object.keys(cur.notes || {}).length > 0 ||
+                  Object.keys(cur.completedDays || {}).length > 0;
+
+                if (remoteUpdatedAt > localUpdatedAt || (!localHasData && remoteUpdatedAt > 0)) {
+                  isRemoteApplyingRef.current = true;
+                  localUpdatedAtRef.current = remoteUpdatedAt;
+                  if (remote.logs) setLogs(remote.logs);
+                  if (remote.notes) setNotes(remote.notes);
+                  if (remote.completedDays) setCompletedDays(remote.completedDays);
+                  if (remote.settings) setSettings((s) => ({ ...s, ...remote.settings }));
+                  if (remote.selectedWeek) setSelectedWeek(remote.selectedWeek);
+                  setSyncStatus('synced');
+                  setSyncError('');
+                } else if (localHasData && localUpdatedAt > remoteUpdatedAt) {
+                  pushToFirestore(syncId, { ...cur, updatedAt: localUpdatedAt });
+                } else {
+                  setSyncStatus('synced');
+                  setSyncError('');
+                }
+              } else {
+                const cur = latestStateRef.current;
+                const localHasData =
+                  Object.keys(cur.logs || {}).length > 0 ||
+                  Object.keys(cur.notes || {}).length > 0 ||
+                  Object.keys(cur.completedDays || {}).length > 0;
+                if (localHasData) {
+                  const ts = localUpdatedAtRef.current || Date.now();
+                  localUpdatedAtRef.current = ts;
+                  pushToFirestore(syncId, { ...cur, updatedAt: ts });
+                } else {
+                  setSyncStatus('synced');
+                  setSyncError('');
+                }
+              }
+            },
+            (err) => {
+              setSyncStatus('error');
+              setSyncError(err?.code === 'permission-denied' ? 'Permiso denegado en reglas de Firestore' : (err?.message || 'Sin conexión'));
+            }
+          );
+
+          return () => unsubscribe();
+        }, [syncId]);
+
+        const applySyncId = () => {
+          const cleaned = syncIdDraft.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+          if (!cleaned) {
+            showToast('Introduce un código válido', 'amber');
+            return;
+          }
+          setSyncIdDraft(cleaned);
+          setSyncId(cleaned);
+          try {
+            localStorage.setItem(SYNC_ID_KEY, cleaned);
+          } catch (e) {}
+          localUpdatedAtRef.current = 0;
+          showToast(`Sincronizando con "${cleaned}"`, 'emerald');
+        };
 
         // Temporizador de descanso
         useEffect(() => {
@@ -1494,9 +1661,24 @@
                   <button
                     onClick={() => setActiveTab('settings')}
                     className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] text-slate-300"
+                    title={syncError || 'Estado de sincronización con Firebase'}
                   >
-                    <HardDrive className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Guardado</span>
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        syncStatus === 'synced'
+                          ? 'bg-emerald-400'
+                          : syncStatus === 'syncing' || syncStatus === 'connecting'
+                          ? 'bg-amber-400 animate-pulse'
+                          : 'bg-rose-400'
+                      }`}
+                    />
+                    <span>
+                      {syncStatus === 'synced'
+                        ? 'Nube OK'
+                        : syncStatus === 'syncing' || syncStatus === 'connecting'
+                        ? 'Sincronizando'
+                        : 'Solo local'}
+                    </span>
                   </button>
                 </div>
               </header>
@@ -1887,6 +2069,62 @@
                         ) : (
                           <VolumeX className="w-4 h-4 text-slate-500" />
                         )}
+                      </button>
+                    </div>
+
+                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-bold uppercase text-slate-400">Sincronización en la nube (Firebase)</h3>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                            syncStatus === 'synced'
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                              : syncStatus === 'syncing' || syncStatus === 'connecting'
+                              ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                              : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                          }`}
+                        >
+                          {syncStatus === 'synced'
+                            ? 'Conectado'
+                            : syncStatus === 'syncing' || syncStatus === 'connecting'
+                            ? 'Sincronizando...'
+                            : 'Error / Offline'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        Usa el mismo <strong className="text-slate-200">código de sincronización</strong> en todos tus
+                        dispositivos y navegadores para compartir pesos, series y notas en tiempo real.
+                      </p>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={syncIdDraft}
+                          onChange={(e) => setSyncIdDraft(e.target.value)}
+                          placeholder="rutina-vicmac"
+                          className="flex-1 min-w-0 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+                        />
+                        <button
+                          onClick={applySyncId}
+                          className="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold shrink-0"
+                        >
+                          Aplicar
+                        </button>
+                      </div>
+                      {syncError && (
+                        <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
+                          {syncError}
+                        </p>
+                      )}
+                      <button
+                        onClick={() => {
+                          const ts = Date.now();
+                          localUpdatedAtRef.current = ts;
+                          pushToFirestore(syncId, { ...latestStateRef.current, updatedAt: ts });
+                          showToast('Sincronizando con Firebase...', 'emerald');
+                        }}
+                        className="w-full py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs font-bold"
+                      >
+                        Forzar subida a la nube ahora
                       </button>
                     </div>
 
