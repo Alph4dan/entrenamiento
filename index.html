@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
-    <meta name="theme-color" content="#0b1d4d" />
+    <meta name="theme-color" content="#050b1c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Rutina Pro A/B · Gimnasio</title>
@@ -58,68 +58,138 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
     <style>
+      :root {
+        --bg-obsidian: #03050b;
+        --surface-card: rgba(11, 16, 30, 0.72);
+        --surface-inset: rgba(4, 7, 15, 0.78);
+        --border-subtle: rgba(255, 255, 255, 0.08);
+        --border-highlight: rgba(147, 197, 253, 0.38);
+      }
       html,
       body {
-        background-color: #04060d;
+        background-color: var(--bg-obsidian);
         color: #f1f5f9;
         -webkit-tap-highlight-color: transparent;
+        font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+      }
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
       }
       .nova-bg {
-        background-color: #04060d;
+        background-color: var(--bg-obsidian);
         background-image:
-          radial-gradient(130% 420px at 50% -60px, rgba(37, 99, 235, 0.72) 0%, rgba(29, 78, 216, 0.34) 40%, rgba(4, 6, 13, 0) 78%),
-          radial-gradient(80% 300px at 85% 15%, rgba(96, 165, 250, 0.14) 0%, rgba(4, 6, 13, 0) 70%);
+          radial-gradient(125% 440px at 50% -80px, rgba(37, 99, 235, 0.68) 0%, rgba(30, 64, 175, 0.32) 42%, rgba(3, 5, 11, 0) 78%),
+          radial-gradient(70% 320px at 90% 8%, rgba(56, 189, 248, 0.16) 0%, rgba(3, 5, 11, 0) 70%),
+          radial-gradient(60% 280px at 10% 20%, rgba(79, 70, 229, 0.12) 0%, rgba(3, 5, 11, 0) 72%);
         background-attachment: fixed;
       }
       .nova-orb {
-        background: radial-gradient(circle at 32% 24%, #dbeafe 0%, #60a5fa 24%, #2563eb 58%, #1e3a8a 100%);
+        background: radial-gradient(circle at 30% 24%, #eff6ff 0%, #60a5fa 25%, #2563eb 58%, #172554 100%);
         box-shadow:
-          inset 0 2px 6px rgba(255, 255, 255, 0.55),
-          inset 0 -4px 10px rgba(15, 23, 66, 0.65),
-          0 8px 24px -4px rgba(37, 99, 235, 0.75);
+          inset 0 2px 5px rgba(255, 255, 255, 0.65),
+          inset 0 -4px 10px rgba(10, 16, 48, 0.75),
+          0 8px 26px -4px rgba(37, 99, 235, 0.8);
       }
-      .nova-card-hero {
-        background: linear-gradient(135deg, rgba(59, 130, 246, 0.28) 0%, rgba(30, 58, 138, 0.22) 48%, rgba(11, 15, 27, 0.82) 100%);
-        border: 1px solid rgba(96, 165, 250, 0.42);
+      .nova-card {
+        background: linear-gradient(180deg, rgba(16, 23, 42, 0.74) 0%, rgba(9, 13, 25, 0.82) 100%);
+        border: 1px solid var(--border-subtle);
         box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.2),
-          0 16px 40px -18px rgba(37, 99, 235, 0.55);
+          inset 0 1px 0 rgba(255, 255, 255, 0.08),
+          0 14px 34px -18px rgba(0, 0, 0, 0.75);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
       }
-      .nova-card-done {
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.28) 0%, rgba(5, 150, 105, 0.14) 50%, rgba(11, 15, 27, 0.88) 100%);
-        border: 1.5px solid rgba(52, 211, 153, 0.72);
+      .nova-inset {
+        background: var(--surface-inset);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+      }
+      .nova-card-hero {
+        background:
+          radial-gradient(120% 140% at 0% 0%, rgba(59, 130, 246, 0.32) 0%, rgba(29, 78, 216, 0.12) 52%, rgba(9, 13, 26, 0.88) 100%);
+        border: 1px solid var(--border-highlight);
         box-shadow:
-          inset 0 1px 0 rgba(167, 243, 208, 0.28),
-          0 12px 28px -12px rgba(34, 197, 94, 0.5);
+          inset 0 1px 0 rgba(255, 255, 255, 0.24),
+          0 20px 44px -20px rgba(37, 99, 235, 0.6);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+      }
+      .nova-card-done {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.24) 0%, rgba(6, 95, 70, 0.14) 48%, rgba(9, 14, 26, 0.9) 100%);
+        border: 1.5px solid rgba(52, 211, 153, 0.65);
+        box-shadow:
+          inset 0 1px 0 rgba(167, 243, 208, 0.26),
+          0 14px 32px -14px rgba(16, 185, 129, 0.45);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
       }
       .nova-glass {
-        background: rgba(11, 15, 27, 0.72);
-        border-color: rgba(148, 163, 184, 0.16);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        background: rgba(11, 16, 30, 0.68);
+        border-color: rgba(255, 255, 255, 0.09);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
       }
-      .nova-btn-primary {
-        background: linear-gradient(90deg, #74b0ff 0%, #4683ff 50%, #2563eb 100%);
-        color: #ffffff;
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.38),
-          0 12px 28px -8px rgba(59, 130, 246, 0.68);
-        border: 1px solid rgba(147, 197, 253, 0.35);
-      }
-      .nova-btn-primary:hover {
-        filter: brightness(1.06);
-      }
-      .nova-sheet {
-        background-color: #090d18;
-        background-image: radial-gradient(110% 240px at 50% -40px, rgba(37, 99, 235, 0.32) 0%, rgba(9, 13, 24, 0) 75%);
-        border-color: rgba(148, 163, 184, 0.18);
+      .nova-dock {
+        background: rgba(7, 10, 20, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.12);
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.14),
-          0 -20px 60px rgba(0, 0, 0, 0.75);
+          0 20px 45px -10px rgba(0, 0, 0, 0.85),
+          0 0 24px -8px rgba(37, 99, 235, 0.35);
+        backdrop-filter: blur(26px);
+        -webkit-backdrop-filter: blur(26px);
+      }
+      .nova-btn-primary {
+        background: linear-gradient(92deg, #7cc0ff 0%, #4685ff 48%, #2563eb 100%);
+        color: #ffffff;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.42),
+          0 12px 30px -8px rgba(59, 130, 246, 0.72);
+        border: 1px solid rgba(191, 219, 254, 0.38);
+      }
+      .nova-btn-primary:hover {
+        filter: brightness(1.07);
+      }
+      .nova-sheet {
+        background-color: #070b15;
+        background-image:
+          radial-gradient(110% 240px at 50% -30px, rgba(37, 99, 235, 0.34) 0%, rgba(7, 11, 21, 0) 76%);
+        border-color: rgba(255, 255, 255, 0.13);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.16),
+          0 -24px 64px rgba(0, 0, 0, 0.82);
+        animation: sheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .nova-fade-in {
+        animation: fadeScale 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      @keyframes sheetUp {
+        from {
+          opacity: 0;
+          transform: translateY(22px) scale(0.985);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      @keyframes fadeScale {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
       }
       /* Ocultar flechas nativas de inputs numéricos en móvil */
       input[type='number']::-webkit-inner-spin-button,
@@ -1189,7 +1259,7 @@
 
         if (mini) {
           return (
-            <div className="w-20 h-20 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0 overflow-hidden p-1.5">
+            <div className="w-20 h-20 rounded-2xl bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.18),rgba(4,7,15,0.95)_75%)] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] flex items-center justify-center shrink-0 overflow-hidden p-1.5">
               {imgError ? (
                 <Dumbbell className="w-7 h-7 text-slate-600" />
               ) : (
@@ -1198,7 +1268,7 @@
                   alt={label || muscleMeta.primaryMuscle}
                   loading="lazy"
                   onError={() => setImgError(true)}
-                  className="w-full h-full object-contain opacity-95 select-none pointer-events-none"
+                  className="w-full h-full object-contain opacity-95 select-none pointer-events-none drop-shadow-[0_2px_8px_rgba(96,165,250,0.22)]"
                 />
               )}
             </div>
@@ -1330,9 +1400,11 @@
       const WeightProgressChart = memo(function WeightProgressChart({ history }) {
         if (!history || history.length === 0) {
           return (
-            <div className="h-44 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col items-center justify-center text-center p-4">
-              <TrendingUp className="w-8 h-8 text-slate-600 mb-2" />
-              <p className="text-sm text-slate-400">Aún no hay registros para graficar.</p>
+            <div className="h-44 rounded-2xl nova-card flex flex-col items-center justify-center text-center p-4">
+              <div className="w-10 h-10 rounded-full bg-blue-500/10 border border-blue-400/20 flex items-center justify-center mb-2">
+                <TrendingUp className="w-5 h-5 text-blue-400" />
+              </div>
+              <p className="text-sm font-semibold text-slate-300">Aún no hay registros para graficar</p>
               <p className="text-xs text-slate-500 mt-1">Guarda tu primera serie para ver tu evolución.</p>
             </div>
           );
@@ -1346,54 +1418,256 @@
             maxWeight: Math.max(...entry.sets.map((s) => Number(s.weight) || 0))
           }));
 
-        const maxW = Math.max(...points.map((p) => p.maxWeight), 10);
-        const minW = Math.min(...points.map((p) => p.maxWeight), 0);
+        const actualMax = Math.max(...points.map((p) => p.maxWeight));
+        const maxW = Math.max(actualMax, 10);
+        const minW = Math.max(0, Math.min(...points.map((p) => p.maxWeight)) - 2.5);
         const range = Math.max(maxW - minW, 5);
 
         const width = 320;
-        const height = 140;
-        const padX = 28;
-        const padY = 20;
+        const height = 148;
+        const padX = 26;
+        const padTop = 24;
+        const padBottom = 22;
+        const chartH = height - padTop - padBottom;
 
         const coords = points.map((p, i) => {
           const x = points.length === 1 ? width / 2 : padX + (i / (points.length - 1)) * (width - padX * 2);
-          const y = height - padY - ((p.maxWeight - minW) / range) * (height - padY * 2);
+          const y = padTop + chartH - ((p.maxWeight - minW) / range) * chartH;
           return { ...p, x, y };
         });
 
-        const polyline = coords.map((c) => `${c.x},${c.y}`).join(' ');
+        const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+        const areaPath =
+          coords.length > 1
+            ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${height - padBottom} L ${coords[0].x.toFixed(1)} ${height - padBottom} Z`
+            : '';
 
         return (
-          <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-3">
+          <div className="rounded-2xl nova-card p-3.5">
             <div className="flex items-center justify-between mb-2 px-1">
-              <span className="text-xs font-semibold text-slate-400">Evolución peso máximo (kg)</span>
-              <span className="text-xs font-bold text-emerald-400">PR: {maxW} kg</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Evolución peso máx.</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-blue-500/15 border border-blue-400/30 text-[11px] font-extrabold text-blue-300 tabular-nums">
+                PR · {actualMax} kg
+              </span>
             </div>
-            <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-36">
-              <line x1={padX} y1={padY} x2={width - padX} y2={padY} stroke="#1e293b" strokeDasharray="3 3" />
-              <line x1={padX} y1={height - padY} x2={width - padX} y2={height - padY} stroke="#1e293b" />
+            <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-40 overflow-visible">
+              <defs>
+                <linearGradient id="novaAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.36" />
+                  <stop offset="100%" stopColor="#2563eb" stopOpacity="0.0" />
+                </linearGradient>
+                <linearGradient id="novaLineGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#38bdf8" />
+                  <stop offset="50%" stopColor="#60a5fa" />
+                  <stop offset="100%" stopColor="#818cf8" />
+                </linearGradient>
+              </defs>
+              <line x1={padX} y1={padTop} x2={width - padX} y2={padTop} stroke="rgba(255,255,255,0.07)" strokeDasharray="3 3" />
+              <line x1={padX} y1={padTop + chartH / 2} x2={width - padX} y2={padTop + chartH / 2} stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
+              <line x1={padX} y1={height - padBottom} x2={width - padX} y2={height - padBottom} stroke="rgba(255,255,255,0.1)" />
+              {areaPath && <path d={areaPath} fill="url(#novaAreaGrad)" />}
               {coords.length > 1 && (
-                <polyline
+                <path
+                  d={linePath}
                   fill="none"
-                  stroke="#60a5fa"
-                  strokeWidth="3"
+                  stroke="url(#novaLineGrad)"
+                  strokeWidth="2.75"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  points={polyline}
+                  style={{ filter: 'drop-shadow(0 4px 8px rgba(59,130,246,0.45))' }}
                 />
               )}
-              {coords.map((c, idx) => (
-                <g key={idx}>
-                  <circle cx={c.x} cy={c.y} r="4.5" fill="#60a5fa" stroke="#04060d" strokeWidth="2" />
-                  <text x={c.x} y={c.y - 9} textAnchor="middle" fill="#e2e8f0" fontSize="9.5" fontWeight="700">
-                    {c.maxWeight}
-                  </text>
-                  <text x={c.x} y={height - 4} textAnchor="middle" fill="#64748b" fontSize="8.5">
-                    {c.date}
-                  </text>
-                </g>
-              ))}
+              {coords.map((c, idx) => {
+                const isPR = c.maxWeight === actualMax && actualMax > 0;
+                return (
+                  <g key={idx}>
+                    {isPR && <circle cx={c.x} cy={c.y} r="8" fill="rgba(96,165,250,0.2)" />}
+                    <circle
+                      cx={c.x}
+                      cy={c.y}
+                      r={isPR ? '4.5' : '3.8'}
+                      fill={isPR ? '#93c5fd' : '#60a5fa'}
+                      stroke="#03050b"
+                      strokeWidth="2"
+                    />
+                    <text
+                      x={c.x}
+                      y={c.y - 9}
+                      textAnchor="middle"
+                      fill={isPR ? '#bfdbfe' : '#cbd5e1'}
+                      fontSize="9.5"
+                      fontWeight="800"
+                    >
+                      {c.maxWeight}
+                    </text>
+                    <text x={c.x} y={height - 5} textAnchor="middle" fill="#64748b" fontSize="8.5" fontWeight="600">
+                      {c.date}
+                    </text>
+                  </g>
+                );
+              })}
             </svg>
+          </div>
+        );
+      });
+
+      const DayProgressRing = memo(function DayProgressRing({ done, total }) {
+        const size = 50;
+        const r = 19;
+        const circ = 2 * Math.PI * r;
+        const pct = total > 0 ? Math.min(1, done / total) : 0;
+        const offset = circ * (1 - pct);
+        const allDone = total > 0 && done >= total;
+        return (
+          <div className="relative w-[50px] h-[50px] shrink-0 flex items-center justify-center">
+            <svg width={size} height={size} className="-rotate-90">
+              <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="4" />
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={r}
+                fill="none"
+                stroke={allDone ? '#34d399' : '#60a5fa'}
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray={circ}
+                strokeDashoffset={offset}
+                style={{
+                  transition: 'stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+                  filter: allDone ? 'drop-shadow(0 0 6px rgba(52,211,153,0.7))' : 'drop-shadow(0 0 6px rgba(96,165,250,0.65))'
+                }}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center leading-none tabular-nums">
+              <span className={`text-[11px] font-extrabold ${allDone ? 'text-[#4ade80]' : 'text-white'}`}>
+                {done}/{total}
+              </span>
+            </div>
+          </div>
+        );
+      });
+
+      const HistoryList = memo(function HistoryList({ entries, exId, onDelete, emptyText }) {
+        if (!entries || entries.length === 0) {
+          return emptyText ? <p className="text-xs text-slate-500 p-2">{emptyText}</p> : null;
+        }
+        return (
+          <div className="space-y-2">
+            {[...entries].reverse().map((entry) => (
+              <div
+                key={entry.id}
+                className="p-3 rounded-xl nova-inset flex items-center justify-between gap-2 transition-colors hover:border-white/15"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-200 tabular-nums">
+                    {entry.date.slice(0, 10)} · <span className="text-blue-300">Bloque {entry.variant}</span>
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
+                    {entry.sets.map((s) => `${s.weight}kg×${s.reps}`).join('  ·  ')}
+                  </p>
+                </div>
+                <button
+                  onClick={() => onDelete(exId, entry.id)}
+                  className="p-2 rounded-lg text-slate-500 hover:text-amber-400 hover:bg-white/5 transition-colors shrink-0"
+                  title="Eliminar registro"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        );
+      });
+
+      const ExerciseCard = memo(function ExerciseCard({
+        ex,
+        idx,
+        blk,
+        lastW,
+        hasTodayLog,
+        onOpen,
+        onToggleBlock
+      }) {
+        const variant = blk === 'A' ? ex.variantA : ex.variantB;
+        return (
+          <div
+            className={`rounded-2xl transition-all duration-200 overflow-hidden ${
+              hasTodayLog ? 'nova-card-done' : 'nova-card hover:border-white/15'
+            }`}
+          >
+            <div className="p-3.5 flex gap-3.5 items-center">
+              <button onClick={() => onOpen(ex)} className="shrink-0 relative group">
+                <div className={`transition-transform duration-200 group-active:scale-95 ${hasTodayLog ? 'rounded-2xl ring-2 ring-[#22c55e]/75' : ''}`}>
+                  <ExerciseDiagram
+                    type={ex.diagram}
+                    exerciseId={ex.id}
+                    variant={blk}
+                    label={variant.name}
+                    mini
+                  />
+                </div>
+                {hasTodayLog && (
+                  <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#22c55e] text-slate-950 flex items-center justify-center shadow-md shadow-green-500/50 border border-[#070b15]">
+                    <Check className="w-3 h-3" />
+                  </span>
+                )}
+              </button>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.07] text-slate-300">
+                    {idx + 1}. {ex.muscle}
+                  </span>
+                  {ex.kneeNote && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-400/25">
+                      Rodilla
+                    </span>
+                  )}
+                  {hasTodayLog && (
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#22c55e] text-slate-950 shadow-sm shadow-green-500/40 tracking-wide">
+                      ✓ HECHO
+                    </span>
+                  )}
+                </div>
+
+                <button onClick={() => onOpen(ex)} className="text-left block w-full">
+                  <h3 className="text-[14px] font-extrabold leading-snug truncate text-white tracking-tight">
+                    {variant.name}
+                  </h3>
+                </button>
+
+                <div className="flex items-center gap-2.5 mt-1.5 text-xs tabular-nums">
+                  <span className="text-slate-400 font-medium">{ex.setsRange}</span>
+                  <span className="w-1 h-1 rounded-full bg-slate-700" />
+                  <span className={`font-extrabold ${hasTodayLog ? 'text-[#4ade80]' : 'text-blue-300'}`}>{lastW}</span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              className={`flex items-center border-t divide-x ${
+                hasTodayLog
+                  ? 'border-[#22c55e]/25 divide-[#22c55e]/20 bg-[#042413]/45'
+                  : 'border-white/[0.06] divide-white/[0.06] bg-black/25'
+              }`}
+            >
+              <button
+                onClick={() => onToggleBlock(ex.id, blk)}
+                className="flex-1 py-2.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white active:bg-white/5 transition-colors"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5 text-blue-400" />
+                Bloque {blk} → {blk === 'A' ? 'B' : 'A'}
+              </button>
+              <button
+                onClick={() => onOpen(ex)}
+                className={`flex-1 py-2.5 flex items-center justify-center gap-1.5 text-xs font-extrabold active:bg-white/5 transition-colors ${
+                  hasTodayLog ? 'text-[#4ade80]' : 'text-blue-300 hover:text-blue-200'
+                }`}
+              >
+                {hasTodayLog ? '✓ Ver / Editar' : 'Registrar series'}
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         );
       });
@@ -1401,6 +1675,19 @@
       const ALL_EXERCISES = Object.entries(ROUTINE_DATA).flatMap(([dayId, d]) =>
         d.exercises.map((ex) => ({ ...ex, dayId: Number(dayId), dayTitle: d.title }))
       );
+
+      const NAV_ITEMS = [
+        { id: 'today', label: 'Rutina', icon: Dumbbell },
+        { id: 'calendar', label: 'Calendario', icon: CalendarIcon },
+        { id: 'progress', label: 'Progreso', icon: TrendingUp },
+        { id: 'settings', label: 'Ajustes', icon: Settings }
+      ];
+      const REST_PRESETS = [60, 90, 120, 180];
+      const MODAL_TABS = [
+        { id: 'sets', label: 'Series' },
+        { id: 'cue', label: 'Técnica' },
+        { id: 'history', label: 'Historial' }
+      ];
 
       // =======================================================================
       // 5. APLICACIÓN PRINCIPAL
@@ -1444,6 +1731,7 @@
         const [syncError, setSyncError] = useState('');
 
         const [restSecondsLeft, setRestSecondsLeft] = useState(0);
+        const [restTotalSec, setRestTotalSec] = useState(90);
         const [restRunning, setRestRunning] = useState(false);
         const timerRef = useRef(null);
         const restEndTimeRef = useRef(0);
@@ -1711,11 +1999,13 @@
         const startRestTimer = (secs) => {
           const duration = secs || settings.defaultRestSec;
           restEndTimeRef.current = Date.now() + duration * 1000;
+          setRestTotalSec(duration);
           setRestSecondsLeft(duration);
           setRestRunning(true);
         };
 
         const addRestSeconds = (delta) => {
+          setRestTotalSec((t) => Math.max(t, restSecondsLeft + delta));
           if (restRunning) {
             restEndTimeRef.current = Math.max(Date.now(), restEndTimeRef.current) + delta * 1000;
             setRestSecondsLeft(Math.ceil((restEndTimeRef.current - Date.now()) / 1000));
@@ -1733,42 +2023,72 @@
           });
         };
 
-        const getEffectiveBlock = (exId) => variantOverrides[exId] || weekBlock;
+        const getEffectiveBlock = useCallback((exId) => variantOverrides[exId] || weekBlock, [variantOverrides, weekBlock]);
 
-        const getLastWeightForExercise = (ex) => {
-          const history = logs[ex.id];
-          if (history && history.length > 0) {
-            const last = history[history.length - 1];
-            const maxW = Math.max(...last.sets.map((s) => Number(s.weight) || 0));
-            if (maxW > 0) return `${maxW} kg`;
-          }
-          const blk = getEffectiveBlock(ex.id);
-          return blk === 'A' ? ex.variantA.ref : ex.variantB.ref;
-        };
+        const toggleExerciseBlock = useCallback((exId, currentBlk) => {
+          setVariantOverrides((prev) => ({
+            ...prev,
+            [exId]: currentBlk === 'A' ? 'B' : 'A'
+          }));
+        }, []);
 
-        const openExerciseModal = (ex) => {
-          setActiveExercise(ex);
-          setModalTab('sets');
-          const history = logs[ex.id] || [];
-          const blk = getEffectiveBlock(ex.id);
-          const defaultW = blk === 'A' ? ex.variantA.defaultWeight : ex.variantB.defaultWeight;
-          const sameDateEntry = [...history].reverse().find((e) => getEntryDateKey(e) === selectedDateKey);
+        const doneExercisesOnDateSet = useMemo(() => {
+          const set = new Set();
+          Object.entries(logs).forEach(([exId, entries]) => {
+            if ((entries || []).some((l) => getEntryDateKey(l) === selectedDateKey)) {
+              set.add(exId);
+            }
+          });
+          return set;
+        }, [logs, selectedDateKey]);
 
-          if (sameDateEntry && sameDateEntry.sets?.length > 0) {
-            setDraftSets(sameDateEntry.sets.map((s) => ({ weight: s.weight, reps: s.reps, done: true })));
-          } else if (history.length > 0) {
-            const lastSets = history[history.length - 1].sets;
-            setDraftSets(lastSets.map((s) => ({ weight: s.weight, reps: s.reps, done: false })));
-          } else {
-            setDraftSets(
-              Array.from({ length: ex.defaultSets }, () => ({
-                weight: defaultW,
-                reps: ex.defaultReps,
-                done: false
-              }))
-            );
-          }
-        };
+        const lastMaxWeightMap = useMemo(() => {
+          const map = {};
+          Object.entries(logs).forEach(([exId, history]) => {
+            if (history && history.length > 0) {
+              const last = history[history.length - 1];
+              const maxW = Math.max(...last.sets.map((s) => Number(s.weight) || 0));
+              if (maxW > 0) map[exId] = `${maxW} kg`;
+            }
+          });
+          return map;
+        }, [logs]);
+
+        const getLastWeightForExercise = useCallback(
+          (ex) => {
+            if (lastMaxWeightMap[ex.id]) return lastMaxWeightMap[ex.id];
+            const blk = getEffectiveBlock(ex.id);
+            return blk === 'A' ? ex.variantA.ref : ex.variantB.ref;
+          },
+          [lastMaxWeightMap, getEffectiveBlock]
+        );
+
+        const openExerciseModal = useCallback(
+          (ex) => {
+            setActiveExercise(ex);
+            setModalTab('sets');
+            const history = logs[ex.id] || [];
+            const blk = getEffectiveBlock(ex.id);
+            const defaultW = blk === 'A' ? ex.variantA.defaultWeight : ex.variantB.defaultWeight;
+            const sameDateEntry = [...history].reverse().find((e) => getEntryDateKey(e) === selectedDateKey);
+
+            if (sameDateEntry && sameDateEntry.sets?.length > 0) {
+              setDraftSets(sameDateEntry.sets.map((s) => ({ weight: s.weight, reps: s.reps, done: true })));
+            } else if (history.length > 0) {
+              const lastSets = history[history.length - 1].sets;
+              setDraftSets(lastSets.map((s) => ({ weight: s.weight, reps: s.reps, done: false })));
+            } else {
+              setDraftSets(
+                Array.from({ length: ex.defaultSets }, () => ({
+                  weight: defaultW,
+                  reps: ex.defaultReps,
+                  done: false
+                }))
+              );
+            }
+          },
+          [logs, getEffectiveBlock, selectedDateKey]
+        );
 
         const toggleDraftSetDone = (index) => {
           setDraftSets((prev) =>
@@ -1821,17 +2141,20 @@
           setActiveExercise(null);
         };
 
-        const deleteHistoryEntry = (exId, entryId) => {
-          setLogs((prev) => {
-            const nextList = (prev[exId] || []).filter((e) => e.id !== entryId);
-            if (nextList.length === 0) {
-              const { [exId]: _removed, ...rest } = prev;
-              return rest;
-            }
-            return { ...prev, [exId]: nextList };
-          });
-          showToast('Registro eliminado', 'amber');
-        };
+        const deleteHistoryEntry = useCallback(
+          (exId, entryId) => {
+            setLogs((prev) => {
+              const nextList = (prev[exId] || []).filter((e) => e.id !== entryId);
+              if (nextList.length === 0) {
+                const { [exId]: _removed, ...rest } = prev;
+                return rest;
+              }
+              return { ...prev, [exId]: nextList };
+            });
+            showToast('Registro eliminado', 'amber');
+          },
+          [showToast]
+        );
 
         const finishTodayWorkout = () => {
           const dayData = ROUTINE_DATA[selectedDay];
@@ -1936,6 +2259,9 @@
 
         const currentDayInfo = DAY_NAMES.find((d) => d.id === selectedDay);
         const currentRoutine = ROUTINE_DATA[selectedDay];
+        const doneInDayCount = currentRoutine
+          ? currentRoutine.exercises.filter((ex) => doneExercisesOnDateSet.has(ex.id)).length
+          : 0;
 
         return (
           <div className="min-h-screen nova-bg text-slate-100 font-sans selection:bg-blue-500/35 pb-28">
@@ -2025,7 +2351,7 @@
                         </div>
                       </div>
 
-                      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                         {monthWeeks.map((w) => {
                           const active = activeWeekObj?.index === w.index;
                           const hasCurrentToday = w.days.some((d) => d.key === todayKey);
@@ -2062,7 +2388,7 @@
                     </div>
 
                     {/* Selector L-D con fecha real de la semana */}
-                    <div className="flex items-center justify-between gap-1.5 overflow-x-auto pb-1">
+                    <div className="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar pb-1">
                       {(activeWeekObj?.days || []).map((slot) => {
                         const d = DAY_NAMES[slot.dayOfWeek - 1];
                         const active = slot.key === selectedDateKey;
@@ -2076,23 +2402,23 @@
                               setSelectedDateKey(slot.key);
                               setVariantOverrides({});
                             }}
-                            className={`flex-1 min-w-[44px] py-2 rounded-2xl flex flex-col items-center justify-center transition-all active:scale-95 border ${
+                            className={`flex-1 min-w-[44px] py-2 rounded-2xl flex flex-col items-center justify-center transition-all active:scale-95 border tabular-nums ${
                               active
-                                ? 'bg-emerald-500/15 border-emerald-500 text-emerald-300'
+                                ? 'bg-gradient-to-b from-blue-500/30 to-blue-600/10 border-blue-400 text-blue-200 shadow-[0_6px_18px_-6px_rgba(59,130,246,0.55),inset_0_1px_0_rgba(255,255,255,0.2)]'
                                 : slotIsToday
-                                ? 'bg-slate-900 border-sky-500/50 text-sky-300'
-                                : 'bg-slate-900 border-slate-800 text-slate-400'
+                                ? 'nova-card border-sky-400/50 text-sky-300'
+                                : 'nova-card text-slate-400 hover:border-white/15'
                             } ${!slot.inMonth && !active ? 'opacity-45' : ''}`}
                           >
                             <span className="text-[10px] font-bold uppercase">{d.short}</span>
-                            <span className={`text-sm font-extrabold leading-none mt-1 ${active ? 'text-emerald-200' : 'text-slate-100'}`}>
+                            <span className={`text-sm font-extrabold leading-none mt-1 ${active ? 'text-white' : 'text-slate-100'}`}>
                               {slot.dayNum}
                             </span>
                             <div className="flex items-center gap-0.5 mt-1.5 h-1.5">
                               {(slotCompleted || slotHasLogs) && (
                                 <span
                                   className={`w-1.5 h-1.5 rounded-full ${
-                                    slotCompleted ? 'bg-emerald-400' : 'bg-emerald-400/55'
+                                    slotCompleted ? 'bg-[#34d399]' : 'bg-[#34d399]/55'
                                   }`}
                                 />
                               )}
@@ -2107,152 +2433,85 @@
                     </div>
 
                     {currentDayInfo?.isRest ? (
-                      <div className="rounded-3xl bg-slate-900 border border-slate-800 p-8 text-center space-y-3">
-                        <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/10 flex items-center justify-center">
-                          <Sparkles className="w-7 h-7 text-emerald-400" />
+                      <div className="rounded-3xl nova-card-hero p-8 text-center space-y-3 nova-fade-in">
+                        <div className="w-14 h-14 mx-auto rounded-full nova-orb flex items-center justify-center">
+                          <Sparkles className="w-7 h-7 text-white drop-shadow" />
                         </div>
                         <h2 className="text-xl font-extrabold">Domingo · Descanso Total</h2>
-                        <p className="text-sm text-slate-400 max-w-xs mx-auto">
+                        <p className="text-sm text-slate-300/80 max-w-xs mx-auto leading-relaxed">
                           Hoy toca recuperar articulaciones (especialmente la rodilla derecha), dormir bien y caminar ligero si te apetece.
                         </p>
                       </div>
                     ) : (
                       <>
-                        <div className="rounded-3xl nova-card-hero p-4">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
+                        <div className="rounded-3xl nova-card-hero p-4 overflow-hidden relative nova-fade-in">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap mb-2">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-blue-100 text-[11px] font-bold">
                                   {currentDayInfo.name} {selectedDateObj.getDate()} {MONTH_SHORT_ES[selectedDateObj.getMonth()]} · {currentDayInfo.badge}
                                 </span>
                                 {isFutureDate && (
-                                  <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[10px] font-bold">
+                                  <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-200 text-[10px] font-bold">
                                     Futuro
                                   </span>
                                 )}
                                 {isPastDate && (
-                                  <span className="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold">
+                                  <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300 text-[10px] font-bold">
                                     Pasado
                                   </span>
                                 )}
                                 {completedDays[selectedDateKey] && (
-                                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">
-                                    ✓ Completado
+                                  <span className="px-2 py-0.5 rounded-full bg-[#22c55e] text-slate-950 text-[10px] font-extrabold shadow-sm shadow-green-500/40">
+                                    ✓ COMPLETADO
                                   </span>
                                 )}
                               </div>
-                              <h2 className="text-xl font-extrabold tracking-tight">{currentRoutine.title}</h2>
-                              <p className="text-xs text-slate-400 mt-1">{currentRoutine.subtitle}</p>
+                              <h2 className="text-xl font-extrabold tracking-tight text-white">{currentRoutine.title}</h2>
+                              <p className="text-xs text-blue-100/70 mt-1">{currentRoutine.subtitle}</p>
                             </div>
-                            <div className="text-right shrink-0">
-                              <span className="text-xs font-bold text-slate-400">{currentRoutine.exercises.length} ej.</span>
-                            </div>
+                            <DayProgressRing done={doneInDayCount} total={currentRoutine.exercises.length} />
                           </div>
 
                           {currentRoutine.kneeBanner && (
-                            <div className="mt-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5">
+                            <div className="mt-3.5 p-3 rounded-2xl bg-amber-500/10 border border-amber-400/25 flex items-start gap-2.5">
                               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                              <p className="text-xs text-amber-200 leading-relaxed">{currentRoutine.kneeBanner}</p>
+                              <p className="text-xs text-amber-100/95 leading-relaxed">{currentRoutine.kneeBanner}</p>
                             </div>
                           )}
+
+                          <div className="mt-3.5 h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-500 ${
+                                doneInDayCount >= currentRoutine.exercises.length && currentRoutine.exercises.length > 0
+                                  ? 'bg-gradient-to-r from-[#34d399] to-[#22c55e]'
+                                  : 'bg-gradient-to-r from-sky-400 via-blue-400 to-indigo-400'
+                              }`}
+                              style={{
+                                width: `${
+                                  currentRoutine.exercises.length > 0
+                                    ? Math.round((doneInDayCount / currentRoutine.exercises.length) * 100)
+                                    : 0
+                                }%`
+                              }}
+                            />
+                          </div>
                         </div>
 
                         <div className="space-y-3">
                           {currentRoutine.exercises.map((ex, idx) => {
                             const blk = getEffectiveBlock(ex.id);
-                            const variant = blk === 'A' ? ex.variantA : ex.variantB;
-                            const lastW = getLastWeightForExercise(ex);
-                            const hasTodayLog = (logs[ex.id] || []).some(
-                              (l) => getEntryDateKey(l) === selectedDateKey
-                            );
-
                             return (
-                              <div
+                              <ExerciseCard
                                 key={ex.id}
-                                className={`rounded-2xl transition-all overflow-hidden ${
-                                  hasTodayLog
-                                    ? 'nova-card-done'
-                                    : 'border bg-[#0b0f1b]/75 border-white/10 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                                }`}
-                              >
-                                <div className="p-3 flex gap-3 items-center">
-                                  <button onClick={() => openExerciseModal(ex)} className="shrink-0 relative">
-                                    <div className={hasTodayLog ? 'rounded-xl ring-2 ring-[#22c55e]/70' : ''}>
-                                      <ExerciseDiagram
-                                        type={ex.diagram}
-                                        exerciseId={ex.id}
-                                        variant={blk}
-                                        label={variant.name}
-                                        mini
-                                      />
-                                    </div>
-                                    {hasTodayLog && (
-                                      <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#22c55e] text-slate-950 flex items-center justify-center shadow-md shadow-green-500/50 border border-[#0b0f1b]">
-                                        <Check className="w-3 h-3" />
-                                      </span>
-                                    )}
-                                  </button>
-
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">
-                                        {idx + 1}. {ex.muscle}
-                                      </span>
-                                      {ex.kneeNote && (
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/20">
-                                          Rodilla
-                                        </span>
-                                      )}
-                                      {hasTodayLog && (
-                                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#22c55e] text-slate-950 shadow-sm shadow-green-500/40 tracking-wide">
-                                          ✓ HECHO
-                                        </span>
-                                      )}
-                                    </div>
-
-                                    <button onClick={() => openExerciseModal(ex)} className="text-left block w-full">
-                                      <h3 className={`text-sm font-bold leading-snug truncate ${hasTodayLog ? 'text-white' : 'text-slate-100'}`}>
-                                        {variant.name}
-                                      </h3>
-                                    </button>
-
-                                    <div className="flex items-center gap-3 mt-1.5 text-xs">
-                                      <span className="text-slate-400 font-medium">{ex.setsRange}</span>
-                                      <span className={`font-bold ${hasTodayLog ? 'text-[#4ade80]' : 'text-emerald-400'}`}>{lastW}</span>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <div
-                                  className={`flex items-center border-t divide-x ${
-                                    hasTodayLog
-                                      ? 'border-[#22c55e]/25 divide-[#22c55e]/20 bg-[#052e16]/35'
-                                      : 'border-slate-800/80 divide-slate-800/80 bg-slate-950/40'
-                                  }`}
-                                >
-                                  <button
-                                    onClick={() =>
-                                      setVariantOverrides((prev) => ({
-                                        ...prev,
-                                        [ex.id]: blk === 'A' ? 'B' : 'A'
-                                      }))
-                                    }
-                                    className="flex-1 py-2.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300 active:bg-slate-800"
-                                  >
-                                    <ArrowLeftRight className="w-3.5 h-3.5 text-emerald-400" />
-                                    Bloque {blk} → {blk === 'A' ? 'B' : 'A'}
-                                  </button>
-                                  <button
-                                    onClick={() => openExerciseModal(ex)}
-                                    className={`flex-1 py-2.5 flex items-center justify-center gap-1.5 text-xs font-bold active:bg-slate-800 ${
-                                      hasTodayLog ? 'text-[#4ade80]' : 'text-emerald-400'
-                                    }`}
-                                  >
-                                    {hasTodayLog ? '✓ Ver / Editar' : 'Abrir ficha'}
-                                    <ChevronRight className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </div>
+                                ex={ex}
+                                idx={idx}
+                                blk={blk}
+                                lastW={getLastWeightForExercise(ex)}
+                                hasTodayLog={doneExercisesOnDateSet.has(ex.id)}
+                                onOpen={openExerciseModal}
+                                onToggleBlock={toggleExerciseBlock}
+                              />
                             );
                           })}
                         </div>
@@ -2272,11 +2531,11 @@
                 )}
 
                 {activeTab === 'calendar' && (
-                  <div className="space-y-4">
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+                  <div className="space-y-4 nova-fade-in">
+                    <div className="rounded-3xl nova-card p-4 space-y-3.5">
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <h2 className="text-lg font-extrabold leading-tight">
+                          <h2 className="text-lg font-extrabold leading-tight text-white">
                             {MONTH_NAMES_ES[viewMonth.month]} {viewMonth.year}
                           </h2>
                           <p className="text-[11px] text-slate-400 mt-0.5">
@@ -2286,20 +2545,20 @@
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => shiftMonth(-1)}
-                            className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 active:scale-95"
+                            className="p-2 rounded-xl nova-inset text-slate-300 hover:text-white active:scale-95 transition-all"
                             title="Mes anterior"
                           >
                             <ChevronLeft className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => selectDate(todayKey)}
-                            className="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-bold text-emerald-400 active:scale-95"
+                            className="px-2.5 py-2 rounded-xl nova-inset text-[11px] font-extrabold text-blue-300 hover:text-blue-200 active:scale-95 transition-all"
                           >
                             Hoy
                           </button>
                           <button
                             onClick={() => shiftMonth(1)}
-                            className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 active:scale-95"
+                            className="p-2 rounded-xl nova-inset text-slate-300 hover:text-white active:scale-95 transition-all"
                             title="Mes siguiente"
                           >
                             <ChevronRight className="w-4 h-4" />
@@ -2314,7 +2573,7 @@
                         ))}
                       </div>
 
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5 tabular-nums">
                         {monthWeeks.map((w) => (
                           <div
                             key={`cal-${viewMonth.year}-${viewMonth.month}-${w.index}`}
@@ -2323,8 +2582,8 @@
                             <span
                               className={`text-[10px] font-extrabold text-center py-1 rounded-lg border ${
                                 w.block === 'A'
-                                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-                                  : 'bg-sky-500/10 border-sky-500/25 text-sky-300'
+                                  ? 'bg-blue-500/10 border-blue-400/25 text-blue-300'
+                                  : 'bg-indigo-500/10 border-indigo-400/25 text-indigo-300'
                               }`}
                             >
                               S{w.index}·{w.block}
@@ -2343,14 +2602,14 @@
                                   }}
                                   className={`h-9 rounded-xl text-xs font-extrabold flex flex-col items-center justify-center transition-all active:scale-95 border ${
                                     slotDone
-                                      ? 'bg-emerald-500 text-white border-emerald-400'
+                                      ? 'bg-[#22c55e] text-slate-950 border-[#4ade80] shadow-[0_0_12px_rgba(34,197,94,0.38)]'
                                       : slotPartial
-                                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40'
+                                      ? 'bg-[#22c55e]/20 text-[#86efac] border-[#22c55e]/45'
                                       : slotSelected
-                                      ? 'bg-slate-800 text-white border-emerald-500'
+                                      ? 'bg-blue-500/25 text-white border-blue-400'
                                       : slotIsToday
                                       ? 'bg-sky-500/15 text-sky-200 border-sky-400/60'
-                                      : 'bg-slate-950/80 text-slate-300 border-slate-800/80'
+                                      : 'nova-inset text-slate-300 hover:border-white/15'
                                   } ${!slot.inMonth ? 'opacity-35' : ''}`}
                                 >
                                   <span>{slot.dayNum}</span>
@@ -2363,10 +2622,10 @@
 
                       <div className="flex flex-wrap items-center gap-3 pt-1 text-[10px] text-slate-400">
                         <span className="flex items-center gap-1.5">
-                          <span className="w-2.5 h-2.5 rounded bg-emerald-500 inline-block" /> Completado
+                          <span className="w-2.5 h-2.5 rounded bg-[#22c55e] inline-block" /> Completado
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <span className="w-2.5 h-2.5 rounded bg-emerald-500/30 border border-emerald-500/50 inline-block" /> Con series
+                          <span className="w-2.5 h-2.5 rounded bg-[#22c55e]/30 border border-[#22c55e]/55 inline-block" /> Con series
                         </span>
                         <span className="flex items-center gap-1.5">
                           <span className="w-2.5 h-2.5 rounded bg-sky-500/20 border border-sky-400/60 inline-block" /> Hoy
@@ -2388,16 +2647,16 @@
                               if (slot) selectDate(slot.key);
                               setActiveTab('today');
                             }}
-                            className="w-full rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 p-3.5 flex items-center justify-between text-left transition-all active:scale-[0.99]"
+                            className="w-full rounded-2xl nova-card hover:border-blue-400/40 p-3.5 flex items-center justify-between text-left transition-all active:scale-[0.99]"
                           >
                             <div className="flex items-center gap-3">
                               <div
-                                className={`w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm ${
+                                className={`w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm border ${
                                   d.isRest
-                                    ? 'bg-slate-800 text-slate-400'
+                                    ? 'bg-white/5 border-white/10 text-slate-400'
                                     : d.kneeAlert
-                                    ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                                    : 'bg-emerald-500/15 text-emerald-300'
+                                    ? 'bg-amber-500/15 text-amber-300 border-amber-400/30'
+                                    : 'bg-blue-500/15 text-blue-300 border-blue-400/25'
                                 }`}
                               >
                                 {d.short}
@@ -2406,12 +2665,12 @@
                                 <p className="text-xs text-slate-400 font-semibold">
                                   {d.name} · {d.badge}
                                 </p>
-                                <p className="text-sm font-bold text-slate-100">{d.title}</p>
+                                <p className="text-sm font-bold text-white">{d.title}</p>
                               </div>
                             </div>
                             <div className="flex items-center gap-2">
                               {completedCount > 0 && (
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-bold">
+                                <span className="px-2 py-0.5 rounded-full bg-[#22c55e]/15 border border-[#22c55e]/30 text-[#4ade80] text-[11px] font-extrabold tabular-nums">
                                   {completedCount}×
                                 </span>
                               )}
@@ -2425,37 +2684,37 @@
                 )}
 
                 {activeTab === 'progress' && (
-                  <div className="space-y-4">
+                  <div className="space-y-4 nova-fade-in">
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-                        <div className="flex items-center gap-2 text-emerald-400 mb-1">
+                      <div className="rounded-2xl nova-card p-4 relative overflow-hidden">
+                        <div className="flex items-center gap-2 text-blue-300 mb-1">
                           <Flame className="w-4 h-4" />
-                          <span className="text-xs font-bold uppercase">Sesiones</span>
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider">Sesiones</span>
                         </div>
-                        <p className="text-2xl font-extrabold">{totalWorkouts}</p>
-                        <p className="text-[11px] text-slate-400">completadas</p>
+                        <p className="text-3xl font-extrabold text-white tabular-nums">{totalWorkouts}</p>
+                        <p className="text-[11px] text-slate-400 mt-0.5">completadas</p>
                       </div>
-                      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-                        <div className="flex items-center gap-2 text-amber-400 mb-1">
+                      <div className="rounded-2xl nova-card p-4 relative overflow-hidden">
+                        <div className="flex items-center gap-2 text-amber-300 mb-1">
                           <Award className="w-4 h-4" />
-                          <span className="text-xs font-bold uppercase">Ejercicios</span>
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider">Ejercicios</span>
                         </div>
-                        <p className="text-2xl font-extrabold">{exercisesWithHistoryCount}</p>
-                        <p className="text-[11px] text-slate-400">con historial</p>
+                        <p className="text-3xl font-extrabold text-white tabular-nums">{exercisesWithHistoryCount}</p>
+                        <p className="text-[11px] text-slate-400 mt-0.5">con historial</p>
                       </div>
                     </div>
 
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3">
-                      <label className="block text-[11px] font-bold uppercase text-slate-400 mb-2">
+                    <div className="rounded-2xl nova-card p-3.5">
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
                         Selecciona ejercicio para ver evolución
                       </label>
                       <select
                         value={selectedProgressExId}
                         onChange={(e) => setSelectedProgressExId(e.target.value)}
-                        className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-500"
+                        className="w-full rounded-xl nova-inset px-3 py-2.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-blue-400"
                       >
                         {ALL_EXERCISES.map((ex) => (
-                          <option key={ex.id} value={ex.id}>
+                          <option key={ex.id} value={ex.id} className="bg-[#070b15]">
                             D{ex.dayId} · {ex.variantA.name}
                           </option>
                         ))}
@@ -2464,62 +2723,43 @@
 
                     <WeightProgressChart history={logs[selectedProgressExId] || []} />
 
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-2">
-                      <h3 className="text-xs font-bold uppercase text-slate-400 px-1">Historial reciente</h3>
-                      {(logs[selectedProgressExId] || []).length === 0 ? (
-                        <p className="text-xs text-slate-500 p-2">Sin registros guardados todavía.</p>
-                      ) : (
-                        [...(logs[selectedProgressExId] || [])].reverse().map((entry) => (
-                          <div
-                            key={entry.id}
-                            className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between"
-                          >
-                            <div>
-                              <p className="text-xs font-bold text-slate-200">
-                                {entry.date.slice(0, 10)} · Bloque {entry.variant}
-                              </p>
-                              <p className="text-[11px] text-emerald-400 mt-0.5">
-                                {entry.sets.map((s) => `${s.weight}kg×${s.reps}`).join('  ·  ')}
-                              </p>
-                            </div>
-                            <button
-                              onClick={() => deleteHistoryEntry(selectedProgressExId, entry.id)}
-                              className="p-2 text-slate-500 hover:text-amber-400"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        ))
-                      )}
+                    <div className="rounded-2xl nova-card p-3.5 space-y-2.5">
+                      <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Historial reciente</h3>
+                      <HistoryList
+                        entries={logs[selectedProgressExId]}
+                        exId={selectedProgressExId}
+                        onDelete={deleteHistoryEntry}
+                        emptyText="Sin registros guardados todavía."
+                      />
                     </div>
                   </div>
                 )}
 
                 {activeTab === 'settings' && (
-                  <div className="space-y-4">
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0">
-                        <HardDrive className="w-5 h-5 text-emerald-400" />
+                  <div className="space-y-4 nova-fade-in">
+                    <div className="rounded-2xl nova-card-hero p-4 flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-full nova-orb flex items-center justify-center shrink-0">
+                        <HardDrive className="w-5 h-5 text-white drop-shadow" />
                       </div>
                       <div>
-                        <h3 className="text-sm font-bold">Sincronización híbrida (Nube + Local)</h3>
-                        <p className="text-xs text-slate-400 mt-1">
+                        <h3 className="text-sm font-extrabold text-white">Sincronización híbrida (Nube + Local)</h3>
+                        <p className="text-xs text-blue-100/75 mt-1 leading-relaxed">
                           Tus pesos, series y notas se guardan al instante en este dispositivo (modo sin conexión) y se sincronizan automáticamente con Firebase entre navegadores y dispositivos.
                         </p>
                       </div>
                     </div>
 
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-                      <h3 className="text-xs font-bold uppercase text-slate-400">Temporizador de descanso</h3>
-                      <div className="grid grid-cols-4 gap-2">
-                        {[60, 90, 120, 180].map((s) => (
+                    <div className="rounded-2xl nova-card p-4 space-y-3">
+                      <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Temporizador de descanso</h3>
+                      <div className="grid grid-cols-4 gap-2 tabular-nums">
+                        {REST_PRESETS.map((s) => (
                           <button
                             key={s}
                             onClick={() => setSettings((prev) => ({ ...prev, defaultRestSec: s }))}
-                            className={`py-2.5 rounded-xl text-xs font-bold border ${
+                            className={`py-2.5 rounded-xl text-xs font-extrabold border transition-all active:scale-95 ${
                               settings.defaultRestSec === s
-                                ? 'bg-emerald-500 text-white border-emerald-400'
-                                : 'bg-slate-950 text-slate-300 border-slate-800'
+                                ? 'nova-btn-primary'
+                                : 'nova-inset text-slate-300 hover:border-white/15'
                             }`}
                           >
                             {s}s
@@ -2528,24 +2768,24 @@
                       </div>
                       <button
                         onClick={() => setSettings((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))}
-                        className="w-full py-3 px-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs font-semibold"
+                        className="w-full py-3 px-3.5 rounded-xl nova-inset hover:border-white/15 transition-colors flex items-center justify-between text-xs font-semibold"
                       >
                         <span>Alerta sonora al terminar descanso</span>
                         {settings.soundEnabled ? (
-                          <Volume2 className="w-4 h-4 text-emerald-400" />
+                          <Volume2 className="w-4 h-4 text-blue-400" />
                         ) : (
                           <VolumeX className="w-4 h-4 text-slate-500" />
                         )}
                       </button>
                     </div>
 
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+                    <div className="rounded-2xl nova-card p-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <h3 className="text-xs font-bold uppercase text-slate-400">Sincronización en la nube (Firebase)</h3>
+                        <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Sincronización Firebase</h3>
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                          className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${
                             syncStatus === 'synced'
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                              ? 'bg-[#22c55e]/15 text-[#4ade80] border-[#22c55e]/35'
                               : syncStatus === 'syncing' || syncStatus === 'connecting'
                               ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                               : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
@@ -2568,11 +2808,11 @@
                           value={syncIdDraft}
                           onChange={(e) => setSyncIdDraft(e.target.value)}
                           placeholder="rutina-vicmac"
-                          className="flex-1 min-w-0 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+                          className="flex-1 min-w-0 rounded-xl nova-inset px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-400"
                         />
                         <button
                           onClick={applySyncId}
-                          className="px-3.5 py-2 rounded-xl nova-btn-primary text-xs font-extrabold shrink-0 active:scale-95 transition-all"
+                          className="px-4 py-2 rounded-xl nova-btn-primary text-xs font-extrabold shrink-0 active:scale-95 transition-all"
                         >
                           Aplicar
                         </button>
@@ -2589,24 +2829,24 @@
                           pushToFirestore(syncId, { ...latestStateRef.current, updatedAt: ts });
                           showToast('Sincronizando con Firebase...', 'emerald');
                         }}
-                        className="w-full py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs font-bold"
+                        className="w-full py-2.5 rounded-xl nova-inset hover:border-white/15 transition-colors text-slate-200 text-xs font-bold"
                       >
                         Forzar subida a la nube ahora
                       </button>
                     </div>
 
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
-                      <h3 className="text-xs font-bold uppercase text-slate-400">Copia de seguridad</h3>
+                    <div className="rounded-2xl nova-card p-4 space-y-2.5">
+                      <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Copia de seguridad</h3>
                       <button
                         onClick={exportBackupJSON}
-                        className="w-full py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center gap-2"
+                        className="w-full py-3 rounded-xl bg-blue-500/15 hover:bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-bold flex items-center justify-center gap-2 transition-colors"
                       >
                         <Download className="w-4 h-4" />
                         Exportar progreso (JSON)
                       </button>
                       <button
                         onClick={() => fileInputRef.current?.click()}
-                        className="w-full py-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs font-bold flex items-center justify-center gap-2"
+                        className="w-full py-3 rounded-xl nova-inset hover:border-white/15 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 transition-colors"
                       >
                         <Upload className="w-4 h-4" />
                         Importar copia (JSON)
@@ -2620,11 +2860,11 @@
                       />
                     </div>
 
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+                    <div className="rounded-2xl nova-card p-4">
                       {!confirmReset ? (
                         <button
                           onClick={() => setConfirmReset(true)}
-                          className="w-full py-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold"
+                          className="w-full py-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold transition-colors"
                         >
                           Restablecer datos y volver a pesos iniciales
                         </button>
@@ -2636,13 +2876,13 @@
                           <div className="flex gap-2">
                             <button
                               onClick={() => setConfirmReset(false)}
-                              className="flex-1 py-2.5 rounded-xl bg-slate-800 text-xs font-bold"
+                              className="flex-1 py-2.5 rounded-xl nova-inset text-xs font-bold"
                             >
                               Cancelar
                             </button>
                             <button
                               onClick={resetAllData}
-                              className="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold"
+                              className="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold"
                             >
                               Sí, borrar
                             </button>
@@ -2651,7 +2891,7 @@
                       )}
                     </div>
 
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-1.5 text-[11px] text-slate-400">
+                    <div className="rounded-2xl nova-card p-4 space-y-1.5 text-[11px] text-slate-400">
                       <p className="text-xs font-bold text-slate-200">Créditos de ilustraciones</p>
                       <p className="leading-relaxed">
                         Ilustraciones de ejercicios procedentes de{' '}
@@ -2659,7 +2899,7 @@
                           href="https://github.com/bryllim/workout-guide"
                           target="_blank"
                           rel="noreferrer"
-                          className="text-emerald-400 underline underline-offset-2"
+                          className="text-blue-400 underline underline-offset-2"
                         >
                           Workout Guide (Bryl Lim)
                         </a>
@@ -2668,7 +2908,7 @@
                           href="https://github.com/everkinetic/data"
                           target="_blank"
                           rel="noreferrer"
-                          className="text-emerald-400 underline underline-offset-2"
+                          className="text-blue-400 underline underline-offset-2"
                         >
                           Everkinetic
                         </a>
@@ -2677,7 +2917,7 @@
                           href="https://creativecommons.org/licenses/by-sa/4.0/"
                           target="_blank"
                           rel="noreferrer"
-                          className="text-emerald-400 underline underline-offset-2"
+                          className="text-blue-400 underline underline-offset-2"
                         >
                           CC BY-SA 4.0
                         </a>
@@ -2688,70 +2928,79 @@
                 )}
               </main>
 
-              {/* TEMPORIZADOR FLOTANTE */}
+              {/* TEMPORIZADOR FLOTANTE CON BARRA DE PROGRESO */}
               {(restRunning || restSecondsLeft > 0) && (
                 <div
                   className={`fixed ${
-                    activeExercise ? 'bottom-4' : 'bottom-20'
-                  } left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-[60] rounded-2xl bg-[#090d18]/90 backdrop-blur-2xl border border-blue-400/35 shadow-[0_12px_36px_rgba(37,99,235,0.35),inset_0_1px_0_rgba(255,255,255,0.14)] p-3 flex items-center justify-between gap-2`}
+                    activeExercise ? 'bottom-4' : 'bottom-24'
+                  } left-1/2 -translate-x-1/2 w-[calc(100%-1.75rem)] max-w-md z-[60] rounded-2xl bg-[#070b16]/92 backdrop-blur-2xl border border-blue-400/40 shadow-[0_16px_42px_rgba(37,99,235,0.42),inset_0_1px_0_rgba(255,255,255,0.18)] overflow-hidden nova-fade-in`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center">
-                      <Timer className="w-5 h-5 text-emerald-400" />
+                  <div className="p-3 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-full nova-orb flex items-center justify-center">
+                        <Timer className="w-4 h-4 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider font-bold text-blue-200/70">Descanso</p>
+                        <p className="text-lg font-extrabold text-white leading-none tabular-nums mt-0.5">
+                          {formatTimer(restSecondsLeft)}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-slate-400">Descanso</p>
-                      <p className="text-lg font-extrabold text-emerald-400 leading-none">{formatTimer(restSecondsLeft)}</p>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => addRestSeconds(15)}
+                        className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-extrabold text-white active:scale-95 transition-all"
+                      >
+                        +15s
+                      </button>
+                      <button
+                        onClick={toggleRestRunning}
+                        className="p-2 rounded-xl nova-btn-primary active:scale-95 transition-all"
+                      >
+                        {restRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setRestRunning(false);
+                          setRestSecondsLeft(0);
+                          restEndTimeRef.current = 0;
+                        }}
+                        className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white active:scale-95 transition-all"
+                      >
+                        <XIcon className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => addRestSeconds(15)}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-slate-200"
-                    >
-                      +15s
-                    </button>
-                    <button
-                      onClick={toggleRestRunning}
-                      className="p-2 rounded-lg bg-emerald-500 text-white"
-                    >
-                      {restRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setRestRunning(false);
-                        setRestSecondsLeft(0);
-                        restEndTimeRef.current = 0;
+                  <div className="h-1 w-full bg-white/10">
+                    <div
+                      className="h-full bg-gradient-to-r from-sky-400 via-blue-400 to-indigo-400 transition-all duration-300"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, (restSecondsLeft / Math.max(1, restTotalSec)) * 100))}%`
                       }}
-                      className="p-2 rounded-lg bg-slate-800 text-slate-400"
-                    >
-                      <XIcon className="w-4 h-4" />
-                    </button>
+                    />
                   </div>
                 </div>
               )}
 
-              {/* BARRA INFERIOR */}
-              <nav className="fixed bottom-0 left-0 right-0 z-30 bg-[#050812]/80 backdrop-blur-2xl border-t border-white/10">
-                <div className="max-w-lg mx-auto grid grid-cols-4 py-2 px-2">
-                  {[
-                    { id: 'today', label: 'Rutina', icon: Dumbbell },
-                    { id: 'calendar', label: 'Calendario', icon: CalendarIcon },
-                    { id: 'progress', label: 'Progreso', icon: TrendingUp },
-                    { id: 'settings', label: 'Ajustes', icon: Settings }
-                  ].map((item) => {
+              {/* DOCK FLOTANTE INFERIOR */}
+              <nav className="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-md z-30 rounded-full nova-dock p-1.5">
+                <div className="grid grid-cols-4 gap-1">
+                  {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
                     const active = activeTab === item.id;
                     return (
                       <button
                         key={item.id}
                         onClick={() => setActiveTab(item.id)}
-                        className={`flex flex-col items-center gap-1 py-1.5 rounded-xl transition-all ${
-                          active ? 'text-blue-300 bg-blue-500/15 border border-blue-400/25' : 'text-slate-500 hover:text-slate-300 border border-transparent'
+                        className={`flex flex-col items-center gap-0.5 py-2 rounded-full transition-all duration-200 ${
+                          active
+                            ? 'text-white bg-gradient-to-b from-blue-500/35 to-blue-600/15 border border-blue-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_4px_14px_rgba(37,99,235,0.35)]'
+                            : 'text-slate-400 hover:text-slate-200 border border-transparent'
                         }`}
                       >
-                        <Icon className="w-5 h-5" />
-                        <span className="text-[10px] font-bold">{item.label}</span>
+                        <Icon className="w-4 h-4" />
+                        <span className="text-[10px] font-extrabold tracking-tight">{item.label}</span>
                       </button>
                     );
                   })}
@@ -2765,24 +3014,27 @@
                 return (
                 <div
                   onClick={() => setActiveExercise(null)}
-                  className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center"
+                  className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center"
                 >
                   <div
                     onClick={(e) => e.stopPropagation()}
                     className="w-full max-w-lg max-h-[92vh] nova-sheet border-t sm:border rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden"
                   >
-                    <div className="p-4 border-b border-slate-800 flex items-start justify-between gap-3">
+                    <div className="pt-2.5 sm:hidden flex justify-center">
+                      <span className="w-10 h-1 rounded-full bg-white/20" />
+                    </div>
+                    <div className="px-4 py-3.5 border-b border-white/10 flex items-start justify-between gap-3">
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-emerald-400">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-300">
                           Bloque {activeBlock} · {activeExercise.muscle}
                         </span>
-                        <h2 className="text-base font-extrabold leading-snug mt-0.5">
+                        <h2 className="text-base font-extrabold leading-snug mt-0.5 text-white">
                           {activeVariantName}
                         </h2>
                       </div>
                       <button
                         onClick={() => setActiveExercise(null)}
-                        className="p-2 rounded-xl bg-slate-800 text-slate-300 shrink-0"
+                        className="p-2 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 text-slate-300 shrink-0 transition-colors"
                       >
                         <XIcon className="w-4 h-4" />
                       </button>
@@ -2800,17 +3052,13 @@
                         label={activeVariantName}
                       />
 
-                      <div className="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                        {[
-                          { id: 'sets', label: 'Series' },
-                          { id: 'cue', label: 'Chuleta' },
-                          { id: 'history', label: 'Historial' }
-                        ].map((t) => (
+                      <div className="grid grid-cols-3 gap-1 nova-inset p-1 rounded-xl">
+                        {MODAL_TABS.map((t) => (
                           <button
                             key={t.id}
                             onClick={() => setModalTab(t.id)}
-                            className={`py-2 rounded-lg text-xs font-bold transition-all ${
-                              modalTab === t.id ? 'bg-emerald-500 text-white' : 'text-slate-400'
+                            className={`py-2 rounded-lg text-xs font-extrabold transition-all ${
+                              modalTab === t.id ? 'nova-btn-primary' : 'text-slate-400 hover:text-slate-200'
                             }`}
                           >
                             {t.label}
@@ -2820,21 +3068,21 @@
 
                       {modalTab === 'sets' && (
                         <div className="space-y-3">
-                          <div className="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                          <div className="rounded-xl nova-inset px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
                             <span className="text-slate-400">
-                              Objetivo: <strong className="text-slate-200">{activeExercise.setsRange} reps</strong>
+                              Objetivo: <strong className="text-slate-100">{activeExercise.setsRange} reps</strong>
                             </span>
-                            <span className="text-emerald-400 font-bold">
+                            <span className="text-blue-300 font-extrabold">
                               Última: {getLastWeightForExercise(activeExercise)} × {activeExercise.defaultReps} reps
                             </span>
                           </div>
 
-                          <div className="grid grid-cols-[28px_1fr_1fr_36px] gap-2 px-2 text-[10px] font-extrabold uppercase tracking-wider">
+                          <div className="grid grid-cols-[28px_1fr_1fr_38px] gap-2 px-2 text-[10px] font-extrabold uppercase tracking-wider">
                             <span className="text-slate-500 text-center">#</span>
-                            <span className="text-emerald-400 flex items-center justify-center gap-1">
+                            <span className="text-blue-300 flex items-center justify-center gap-1">
                               <Dumbbell className="w-3 h-3" /> PESO (kg)
                             </span>
-                            <span className="text-sky-400 flex items-center justify-center gap-1">
+                            <span className="text-sky-300 flex items-center justify-center gap-1">
                               <RotateCcw className="w-3 h-3" /> REPS
                             </span>
                             <span className="text-slate-500 text-center">OK</span>
@@ -2843,71 +3091,71 @@
                           {draftSets.map((s, idx) => (
                             <div
                               key={idx}
-                              className={`p-2 rounded-2xl border grid grid-cols-[28px_1fr_1fr_36px] items-center gap-2 ${
+                              className={`p-2 rounded-2xl border grid grid-cols-[28px_1fr_1fr_38px] items-center gap-2 transition-colors tabular-nums ${
                                 s.done
-                                  ? 'bg-emerald-500/10 border-emerald-500/40'
-                                  : 'bg-slate-950 border-slate-800'
+                                  ? 'bg-[#22c55e]/12 border-[#22c55e]/45'
+                                  : 'nova-inset'
                               }`}
                             >
-                              <span className="text-xs font-extrabold text-slate-400 text-center">S{idx + 1}</span>
+                              <span className={`text-xs font-extrabold text-center ${s.done ? 'text-[#4ade80]' : 'text-slate-400'}`}>
+                                S{idx + 1}
+                              </span>
 
-                              <div className="flex flex-col items-center">
-                                <div className="flex items-center gap-1 w-full justify-center">
-                                  <button
-                                    onClick={() => updateDraftSet(idx, 'weight', -2.5, true)}
-                                    className="w-6 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
-                                  >
-                                    <Minus className="w-3 h-3" />
-                                  </button>
-                                  <div className="relative flex items-center bg-slate-900 border border-emerald-500/40 rounded-lg px-1.5 h-8">
-                                    <input
-                                      type="number"
-                                      step="0.5"
-                                      value={s.weight}
-                                      onChange={(e) => updateDraftSet(idx, 'weight', e.target.value, false)}
-                                      className="w-10 text-center bg-transparent text-xs font-extrabold text-emerald-300 focus:outline-none"
-                                    />
-                                    <span className="text-[10px] font-bold text-emerald-500/80 ml-0.5">kg</span>
-                                  </div>
-                                  <button
-                                    onClick={() => updateDraftSet(idx, 'weight', 2.5, true)}
-                                    className="w-6 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
-                                  >
-                                    <Plus className="w-3 h-3" />
-                                  </button>
+                              <div className="flex items-center gap-1 justify-center">
+                                <button
+                                  onClick={() => updateDraftSet(idx, 'weight', -2.5, true)}
+                                  className="w-7 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                                >
+                                  <Minus className="w-3 h-3" />
+                                </button>
+                                <div className="relative flex items-center bg-black/40 border border-blue-400/35 rounded-lg px-1.5 h-8">
+                                  <input
+                                    type="number"
+                                    step="0.5"
+                                    value={s.weight}
+                                    onChange={(e) => updateDraftSet(idx, 'weight', e.target.value, false)}
+                                    className="w-10 text-center bg-transparent text-xs font-extrabold text-blue-200 focus:outline-none"
+                                  />
+                                  <span className="text-[10px] font-bold text-blue-400/80 ml-0.5">kg</span>
                                 </div>
+                                <button
+                                  onClick={() => updateDraftSet(idx, 'weight', 2.5, true)}
+                                  className="w-7 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                </button>
                               </div>
 
-                              <div className="flex flex-col items-center">
-                                <div className="flex items-center gap-1 w-full justify-center">
-                                  <button
-                                    onClick={() => updateDraftSet(idx, 'reps', -1, true)}
-                                    className="w-6 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
-                                  >
-                                    <Minus className="w-3 h-3" />
-                                  </button>
-                                  <div className="relative flex items-center bg-slate-900 border border-sky-400/40 rounded-lg px-1.5 h-8">
-                                    <input
-                                      type="number"
-                                      value={s.reps}
-                                      onChange={(e) => updateDraftSet(idx, 'reps', e.target.value, false)}
-                                      className="w-8 text-center bg-transparent text-xs font-extrabold text-sky-300 focus:outline-none"
-                                    />
-                                    <span className="text-[10px] font-bold text-sky-400/80 ml-0.5">reps</span>
-                                  </div>
-                                  <button
-                                    onClick={() => updateDraftSet(idx, 'reps', 1, true)}
-                                    className="w-6 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
-                                  >
-                                    <Plus className="w-3 h-3" />
-                                  </button>
+                              <div className="flex items-center gap-1 justify-center">
+                                <button
+                                  onClick={() => updateDraftSet(idx, 'reps', -1, true)}
+                                  className="w-7 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                                >
+                                  <Minus className="w-3 h-3" />
+                                </button>
+                                <div className="relative flex items-center bg-black/40 border border-sky-400/35 rounded-lg px-1.5 h-8">
+                                  <input
+                                    type="number"
+                                    value={s.reps}
+                                    onChange={(e) => updateDraftSet(idx, 'reps', e.target.value, false)}
+                                    className="w-8 text-center bg-transparent text-xs font-extrabold text-sky-200 focus:outline-none"
+                                  />
+                                  <span className="text-[10px] font-bold text-sky-400/80 ml-0.5">reps</span>
                                 </div>
+                                <button
+                                  onClick={() => updateDraftSet(idx, 'reps', 1, true)}
+                                  className="w-7 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                </button>
                               </div>
 
                               <button
                                 onClick={() => toggleDraftSetDone(idx)}
                                 className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all active:scale-95 ${
-                                  s.done ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-400'
+                                  s.done
+                                    ? 'bg-[#22c55e] text-slate-950 shadow-md shadow-green-500/40'
+                                    : 'bg-white/[0.07] text-slate-400 hover:text-white'
                                 }`}
                               >
                                 <Check className="w-4 h-4" />
@@ -2924,7 +3172,7 @@
                                   : { weight: 10, reps: 10, done: false }
                               ])
                             }
-                            className="w-full py-2.5 rounded-xl bg-slate-950 border border-dashed border-slate-700 text-xs font-bold text-slate-300 flex items-center justify-center gap-1.5"
+                            className="w-full py-2.5 rounded-xl nova-inset border-dashed border-white/15 hover:border-white/25 text-xs font-bold text-slate-300 flex items-center justify-center gap-1.5 transition-colors"
                           >
                             <Plus className="w-4 h-4" />
                             Añadir serie
@@ -2942,8 +3190,8 @@
                       {modalTab === 'cue' && (
                         <div className="space-y-3">
                           {activeExercise.kneeNote && (
-                            <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30">
-                              <p className="text-[11px] font-bold uppercase text-amber-400 flex items-center gap-1.5 mb-1">
+                            <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-400/30">
+                              <p className="text-[11px] font-bold uppercase text-amber-300 flex items-center gap-1.5 mb-1">
                                 <AlertTriangle className="w-3.5 h-3.5" />
                                 Ajuste rodilla derecha
                               </p>
@@ -2951,27 +3199,27 @@
                             </div>
                           )}
 
-                          <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-2.5 text-xs">
+                          <div className="rounded-2xl nova-inset p-3.5 space-y-2.5 text-xs leading-relaxed">
                             <div>
-                              <span className="font-bold text-emerald-400">Clave técnica: </span>
-                              <span className="text-slate-300">{activeExercise.cue}</span>
+                              <span className="font-bold text-blue-300">Clave técnica: </span>
+                              <span className="text-slate-200">{activeExercise.cue}</span>
                             </div>
                             <div>
-                              <span className="font-bold text-slate-200">Preparación: </span>
+                              <span className="font-bold text-slate-100">Preparación: </span>
                               <span className="text-slate-400">{activeExercise.prep}</span>
                             </div>
                             <div>
-                              <span className="font-bold text-slate-200">Ejecución: </span>
+                              <span className="font-bold text-slate-100">Ejecución: </span>
                               <span className="text-slate-400">{activeExercise.exec}</span>
                             </div>
                             <div>
-                              <span className="font-bold text-amber-400">Error común: </span>
+                              <span className="font-bold text-amber-300">Error común: </span>
                               <span className="text-slate-400">{activeExercise.mistake}</span>
                             </div>
                           </div>
 
                           <div>
-                            <label className="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">
+                            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
                               Notas personales (auto-guardado)
                             </label>
                             <textarea
@@ -2981,7 +3229,7 @@
                                 setNotes((prev) => ({ ...prev, [activeExercise.id]: e.target.value }))
                               }
                               placeholder="Ej: Asiento altura 4, agarre neutro, pies altos..."
-                              className="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+                              className="w-full rounded-xl nova-inset p-3 text-xs text-slate-200 focus:outline-none focus:border-blue-400"
                             />
                           </div>
                         </div>
@@ -2990,29 +3238,12 @@
                       {modalTab === 'history' && (
                         <div className="space-y-3">
                           <WeightProgressChart history={logs[activeExercise.id] || []} />
-                          <div className="space-y-2">
-                            {[...(logs[activeExercise.id] || [])].reverse().map((entry) => (
-                              <div
-                                key={entry.id}
-                                className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between"
-                              >
-                                <div>
-                                  <p className="text-xs font-bold">
-                                    {entry.date.slice(0, 10)} · Bloque {entry.variant}
-                                  </p>
-                                  <p className="text-[11px] text-emerald-400">
-                                    {entry.sets.map((s) => `${s.weight}kg×${s.reps}`).join(' · ')}
-                                  </p>
-                                </div>
-                                <button
-                                  onClick={() => deleteHistoryEntry(activeExercise.id, entry.id)}
-                                  className="p-1.5 text-slate-500 hover:text-amber-400"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
+                          <HistoryList
+                            entries={logs[activeExercise.id]}
+                            exId={activeExercise.id}
+                            onDelete={deleteHistoryEntry}
+                            emptyText="Aún no hay series guardadas en este ejercicio."
+                          />
                         </div>
                       )}
                     </div>
@@ -3025,7 +3256,7 @@
               {finishSummary && (
                 <div
                   onClick={() => setFinishSummary(null)}
-                  className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+                  className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
                 >
                   <div
                     onClick={(e) => e.stopPropagation()}
@@ -3035,22 +3266,22 @@
                       <Award className="w-8 h-8 text-white drop-shadow" />
                     </div>
                     <div>
-                      <h3 className="text-xl font-extrabold">¡Entreno completado!</h3>
+                      <h3 className="text-xl font-extrabold text-white">¡Entreno completado!</h3>
                       <p className="text-xs text-slate-400 mt-1">
                         {finishSummary.title} · Sem {finishSummary.week} (Bloque {finishSummary.block})
                       </p>
                     </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
-                        <p className="text-lg font-extrabold text-emerald-400">{finishSummary.volume}</p>
+                    <div className="grid grid-cols-3 gap-2 tabular-nums">
+                      <div className="p-3 rounded-2xl nova-inset">
+                        <p className="text-lg font-extrabold text-blue-300">{finishSummary.volume}</p>
                         <p className="text-[10px] text-slate-400">kg vol.</p>
                       </div>
-                      <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
-                        <p className="text-lg font-extrabold text-slate-100">{finishSummary.setsCount}</p>
+                      <div className="p-3 rounded-2xl nova-inset">
+                        <p className="text-lg font-extrabold text-white">{finishSummary.setsCount}</p>
                         <p className="text-[10px] text-slate-400">series</p>
                       </div>
-                      <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
-                        <p className="text-lg font-extrabold text-amber-400">{finishSummary.prs}</p>
+                      <div className="p-3 rounded-2xl nova-inset">
+                        <p className="text-lg font-extrabold text-amber-300">{finishSummary.prs}</p>
                         <p className="text-[10px] text-slate-400">PRs</p>
                       </div>
                     </div>
@@ -3067,10 +3298,10 @@
               {/* TOAST */}
               {toast && (
                 <div
-                  className={`fixed top-16 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full text-xs font-bold shadow-xl border ${
+                  className={`fixed top-16 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full text-xs font-extrabold shadow-2xl backdrop-blur-xl border nova-fade-in ${
                     toast.tone === 'amber'
-                      ? 'bg-amber-500/20 text-amber-200 border-amber-500/40'
-                      : 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40'
+                      ? 'bg-amber-950/85 text-amber-200 border-amber-400/40'
+                      : 'bg-[#08152e]/90 text-blue-100 border-blue-400/45 shadow-blue-500/20'
                   }`}
                 >
                   {toast.message}
