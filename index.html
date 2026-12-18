@@ -2223,7 +2223,11 @@
 
               {/* TEMPORIZADOR FLOTANTE */}
               {(restRunning || restSecondsLeft > 0) && (
-                <div className="fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-40 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-emerald-500/40 shadow-2xl p-3 flex items-center justify-between gap-2">
+                <div
+                  className={`fixed ${
+                    activeExercise ? 'bottom-4' : 'bottom-20'
+                  } left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-[60] rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-emerald-500/40 shadow-2xl p-3 flex items-center justify-between gap-2`}
+                >
                   <div className="flex items-center gap-2.5">
                     <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center">
                       <Timer className="w-5 h-5 text-emerald-400" />
@@ -2309,7 +2313,11 @@
                       </button>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                    <div
+                      className={`flex-1 overflow-y-auto p-4 space-y-4 ${
+                        restRunning || restSecondsLeft > 0 ? 'pb-24' : ''
+                      }`}
+                    >
                       <ExerciseDiagram
                         type={activeExercise.diagram}
                         exerciseId={activeExercise.id}
@@ -2616,7 +2624,7 @@
               {/* TOAST */}
               {toast && (
                 <div
-                  className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-bold shadow-xl border ${
+                  className={`fixed top-16 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full text-xs font-bold shadow-xl border ${
                     toast.tone === 'amber'
                       ? 'bg-amber-500/20 text-amber-200 border-amber-500/40'
                       : 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40'
