@@ -137,7 +137,7 @@
     <div id="root"></div>
 
     <script type="text/babel">
-      const { useState, useEffect, useRef, useMemo } = React;
+      const { useState, useEffect, useRef, useMemo, useCallback, memo } = React;
 
       // =======================================================================
       // 0. ICONOS SVG INLINE (SIN DEPENDENCIAS EXTERNAS DE BUNDLER)
@@ -457,24 +457,48 @@
         return `${d.getDate()} ${MONTH_SHORT_ES[d.getMonth()]} ${d.getFullYear()}`;
       }
 
+      let sharedAudioCtx = null;
+
       function playBeepSound() {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
-          const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
+          if (!sharedAudioCtx) {
+            sharedAudioCtx = new AudioCtx();
+          }
+          if (sharedAudioCtx.state === 'suspended') {
+            sharedAudioCtx.resume().catch(() => {});
+          }
+          const now = sharedAudioCtx.currentTime;
+          const osc = sharedAudioCtx.createOscillator();
+          const gain = sharedAudioCtx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, ctx.currentTime);
-          gain.gain.setValueAtTime(0.18, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+          osc.frequency.setValueAtTime(880, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
           osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.35);
+          gain.connect(sharedAudioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.35);
         } catch (e) {
           // Ignorar si el navegador bloquea el audio
         }
+      }
+
+      function formatTimer(sec) {
+        const safe = Math.max(0, Math.floor(sec));
+        const m = Math.floor(safe / 60);
+        const s = safe % 60;
+        return `${m}:${String(s).padStart(2, '0')}`;
+      }
+
+      function hasSavedData(state) {
+        if (!state) return false;
+        return (
+          Object.values(state.logs || {}).some((arr) => Array.isArray(arr) && arr.length > 0) ||
+          Object.values(state.notes || {}).some((v) => Boolean(v)) ||
+          Object.keys(state.completedDays || {}).length > 0
+        );
       }
 
       // =======================================================================
@@ -1129,7 +1153,7 @@
         return DIAGRAM_FALLBACK_SLUG[type] || 'incline-dumbbell-press';
       }
 
-      function ExerciseDiagram({ type, exerciseId, variant = 'A', mini = false, label = '' }) {
+      const ExerciseDiagram = memo(function ExerciseDiagram({ type, exerciseId, variant = 'A', mini = false, label = '' }) {
         const slug = getExerciseAssetSlug(exerciseId, variant, type);
         const [isPlaying, setIsPlaying] = useState(!mini);
         const [seqIdx, setSeqIdx] = useState(0);
@@ -1297,13 +1321,13 @@
             </div>
           </div>
         );
-      }
+      });
 
       // =======================================================================
       // 4. COMPONENTE DE GRÁFICA LINEAL SVG (EVOLUCIÓN DE PESO)
       // =======================================================================
 
-      function WeightProgressChart({ history }) {
+      const WeightProgressChart = memo(function WeightProgressChart({ history }) {
         if (!history || history.length === 0) {
           return (
             <div className="h-44 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col items-center justify-center text-center p-4">
@@ -1372,7 +1396,11 @@
             </svg>
           </div>
         );
-      }
+      });
+
+      const ALL_EXERCISES = Object.entries(ROUTINE_DATA).flatMap(([dayId, d]) =>
+        d.exercises.map((ex) => ({ ...ex, dayId: Number(dayId), dayTitle: d.title }))
+      );
 
       // =======================================================================
       // 5. APLICACIÓN PRINCIPAL
@@ -1380,8 +1408,8 @@
 
       function App() {
         const [activeTab, setActiveTab] = useState('today');
-        const todayKey = toDateKey(new Date());
-        const [selectedDateKey, setSelectedDateKey] = useState(todayKey);
+        const [todayKey, setTodayKey] = useState(() => toDateKey(new Date()));
+        const [selectedDateKey, setSelectedDateKey] = useState(() => toDateKey(new Date()));
         const [viewMonth, setViewMonth] = useState(() => {
           const now = new Date();
           return { year: now.getFullYear(), month: now.getMonth() };
@@ -1418,12 +1446,41 @@
         const [restSecondsLeft, setRestSecondsLeft] = useState(0);
         const [restRunning, setRestRunning] = useState(false);
         const timerRef = useRef(null);
+        const restEndTimeRef = useRef(0);
+        const toastTimerRef = useRef(null);
         const fileInputRef = useRef(null);
         const hydratedRef = useRef(false);
         const isRemoteApplyingRef = useRef(false);
         const localUpdatedAtRef = useRef(0);
-        const latestStateRef = useRef({ logs: {}, notes: {}, completedDays: {}, settings: { defaultRestSec: 90, soundEnabled: true }, selectedWeek: 1 });
+        const latestStateRef = useRef({ logs: {}, notes: {}, completedDays: {}, settings: { defaultRestSec: 90, soundEnabled: true } });
         const syncDebounceRef = useRef(null);
+        const soundEnabledRef = useRef(settings.soundEnabled);
+
+        useEffect(() => {
+          soundEnabledRef.current = settings.soundEnabled;
+        }, [settings.soundEnabled]);
+
+        // Actualizar "hoy" automáticamente si la app queda abierta al cambiar de día
+        useEffect(() => {
+          const refreshToday = () => {
+            const current = toDateKey(new Date());
+            setTodayKey((prev) => (prev === current ? prev : current));
+          };
+          document.addEventListener('visibilitychange', refreshToday);
+          return () => document.removeEventListener('visibilitychange', refreshToday);
+        }, []);
+
+        // Cerrar modales con tecla Escape
+        useEffect(() => {
+          const onKeyDown = (e) => {
+            if (e.key === 'Escape') {
+              setActiveExercise(null);
+              setFinishSummary(null);
+            }
+          };
+          window.addEventListener('keydown', onKeyDown);
+          return () => window.removeEventListener('keydown', onKeyDown);
+        }, []);
 
         const selectedDateObj = useMemo(() => parseDateKey(selectedDateKey), [selectedDateKey]);
         const selectedDay = getWeekdayMonSun(selectedDateObj);
@@ -1479,10 +1536,13 @@
           setVariantOverrides({});
         };
 
-        const showToast = (message, tone = 'emerald') => {
+        const showToast = useCallback((message, tone = 'emerald') => {
+          clearTimeout(toastTimerRef.current);
           setToast({ message, tone });
-          setTimeout(() => setToast(null), 2600);
-        };
+          toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+        }, []);
+
+        useEffect(() => () => clearTimeout(toastTimerRef.current), []);
 
         const pushToFirestore = async (targetSyncId, payload) => {
           if (!firestoreDb || !targetSyncId) return;
@@ -1572,10 +1632,7 @@
                 const remoteUpdatedAt = Number(remote.updatedAt || 0);
                 const localUpdatedAt = Number(localUpdatedAtRef.current || 0);
                 const cur = latestStateRef.current;
-                const localHasData =
-                  Object.keys(cur.logs || {}).length > 0 ||
-                  Object.keys(cur.notes || {}).length > 0 ||
-                  Object.keys(cur.completedDays || {}).length > 0;
+                const localHasData = hasSavedData(cur);
 
                 if (remoteUpdatedAt > localUpdatedAt || (!localHasData && remoteUpdatedAt > 0)) {
                   isRemoteApplyingRef.current = true;
@@ -1594,11 +1651,7 @@
                 }
               } else {
                 const cur = latestStateRef.current;
-                const localHasData =
-                  Object.keys(cur.logs || {}).length > 0 ||
-                  Object.keys(cur.notes || {}).length > 0 ||
-                  Object.keys(cur.completedDays || {}).length > 0;
-                if (localHasData) {
+                if (hasSavedData(cur)) {
                   const ts = localUpdatedAtRef.current || Date.now();
                   localUpdatedAtRef.current = ts;
                   pushToFirestore(syncId, { ...cur, updatedAt: ts });
@@ -1632,29 +1685,52 @@
           showToast(`Sincronizando con "${cleaned}"`, 'emerald');
         };
 
-        // Temporizador de descanso
+        // Temporizador de descanso basado en marca temporal (sin deriva al bloquear pantalla)
         useEffect(() => {
-          if (!restRunning || restSecondsLeft <= 0) {
+          if (!restRunning) {
             clearInterval(timerRef.current);
-            return;
+            return undefined;
           }
-          timerRef.current = setInterval(() => {
-            setRestSecondsLeft((prev) => {
-              if (prev <= 1) {
-                setRestRunning(false);
-                if (settings.soundEnabled) playBeepSound();
-                showToast('¡Descanso terminado! Siguiente serie', 'emerald');
-                return 0;
-              }
-              return prev - 1;
-            });
-          }, 1000);
+          const tick = () => {
+            const remaining = Math.ceil((restEndTimeRef.current - Date.now()) / 1000);
+            if (remaining <= 0) {
+              clearInterval(timerRef.current);
+              setRestRunning(false);
+              setRestSecondsLeft(0);
+              if (soundEnabledRef.current) playBeepSound();
+              showToast('¡Descanso terminado! Siguiente serie', 'emerald');
+            } else {
+              setRestSecondsLeft((prev) => (prev === remaining ? prev : remaining));
+            }
+          };
+          tick();
+          timerRef.current = setInterval(tick, 250);
           return () => clearInterval(timerRef.current);
-        }, [restRunning, restSecondsLeft, settings.soundEnabled]);
+        }, [restRunning, showToast]);
 
         const startRestTimer = (secs) => {
-          setRestSecondsLeft(secs || settings.defaultRestSec);
+          const duration = secs || settings.defaultRestSec;
+          restEndTimeRef.current = Date.now() + duration * 1000;
+          setRestSecondsLeft(duration);
           setRestRunning(true);
+        };
+
+        const addRestSeconds = (delta) => {
+          if (restRunning) {
+            restEndTimeRef.current = Math.max(Date.now(), restEndTimeRef.current) + delta * 1000;
+            setRestSecondsLeft(Math.ceil((restEndTimeRef.current - Date.now()) / 1000));
+          } else {
+            setRestSecondsLeft((s) => s + delta);
+          }
+        };
+
+        const toggleRestRunning = () => {
+          setRestRunning((running) => {
+            if (!running) {
+              restEndTimeRef.current = Date.now() + Math.max(1, restSecondsLeft) * 1000;
+            }
+            return !running;
+          });
         };
 
         const getEffectiveBlock = (exId) => variantOverrides[exId] || weekBlock;
@@ -1673,11 +1749,14 @@
         const openExerciseModal = (ex) => {
           setActiveExercise(ex);
           setModalTab('sets');
-          const history = logs[ex.id];
+          const history = logs[ex.id] || [];
           const blk = getEffectiveBlock(ex.id);
           const defaultW = blk === 'A' ? ex.variantA.defaultWeight : ex.variantB.defaultWeight;
+          const sameDateEntry = [...history].reverse().find((e) => getEntryDateKey(e) === selectedDateKey);
 
-          if (history && history.length > 0) {
+          if (sameDateEntry && sameDateEntry.sets?.length > 0) {
+            setDraftSets(sameDateEntry.sets.map((s) => ({ weight: s.weight, reps: s.reps, done: true })));
+          } else if (history.length > 0) {
             const lastSets = history[history.length - 1].sets;
             setDraftSets(lastSets.map((s) => ({ weight: s.weight, reps: s.reps, done: false })));
           } else {
@@ -1727,10 +1806,14 @@
             variant: getEffectiveBlock(activeExercise.id),
             sets: validSets.map((s) => ({ weight: s.weight, reps: s.reps }))
           };
-          setLogs((prev) => ({
-            ...prev,
-            [activeExercise.id]: [...(prev[activeExercise.id] || []), entry]
-          }));
+          setLogs((prev) => {
+            const existing = prev[activeExercise.id] || [];
+            const withoutSameDate = existing.filter((e) => getEntryDateKey(e) !== selectedDateKey);
+            return {
+              ...prev,
+              [activeExercise.id]: [...withoutSameDate, entry]
+            };
+          });
           showToast(
             isToday ? '¡Pesos y series guardados!' : `Guardado en ${formatHumanDate(selectedDateKey)}`,
             'emerald'
@@ -1739,10 +1822,14 @@
         };
 
         const deleteHistoryEntry = (exId, entryId) => {
-          setLogs((prev) => ({
-            ...prev,
-            [exId]: (prev[exId] || []).filter((e) => e.id !== entryId)
-          }));
+          setLogs((prev) => {
+            const nextList = (prev[exId] || []).filter((e) => e.id !== entryId);
+            if (nextList.length === 0) {
+              const { [exId]: _removed, ...rest } = prev;
+              return rest;
+            }
+            return { ...prev, [exId]: nextList };
+          });
           showToast('Registro eliminado', 'amber');
         };
 
@@ -1787,15 +1874,20 @@
           setFinishSummary(summary);
         };
 
-        const allExercises = useMemo(() => {
-          const list = [];
-          Object.entries(ROUTINE_DATA).forEach(([dayId, d]) => {
-            d.exercises.forEach((ex) => list.push({ ...ex, dayId: Number(dayId), dayTitle: d.title }));
-          });
-          return list;
-        }, []);
-
         const totalWorkouts = Object.keys(completedDays).length;
+
+        const exercisesWithHistoryCount = useMemo(
+          () => Object.values(logs).filter((arr) => Array.isArray(arr) && arr.length > 0).length,
+          [logs]
+        );
+
+        const completedCountByDay = useMemo(() => {
+          const counts = {};
+          Object.values(completedDays).forEach((c) => {
+            if (c?.dayId) counts[c.dayId] = (counts[c.dayId] || 0) + 1;
+          });
+          return counts;
+        }, [completedDays]);
 
         const exportBackupJSON = () => {
           const blob = new Blob([JSON.stringify({ logs, notes, completedDays, settings }, null, 2)], {
@@ -1804,7 +1896,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `rutina-pro-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.download = `rutina-pro-backup-${toDateKey(new Date())}.json`;
           a.click();
           URL.revokeObjectURL(url);
           showToast('Copia de seguridad descargada', 'emerald');
@@ -1817,31 +1909,29 @@
           reader.onload = () => {
             try {
               const parsed = JSON.parse(String(reader.result));
+              if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
               if (parsed.logs) setLogs(parsed.logs);
               if (parsed.notes) setNotes(parsed.notes);
               if (parsed.completedDays) setCompletedDays(parsed.completedDays);
-              if (parsed.settings) setSettings(parsed.settings);
+              if (parsed.settings) setSettings((s) => ({ ...s, ...parsed.settings }));
               showToast('Copia restaurada con éxito', 'emerald');
             } catch (err) {
               showToast('Archivo JSON inválido', 'amber');
             }
           };
           reader.readAsText(file);
+          e.target.value = '';
         };
 
         const resetAllData = () => {
           setLogs({});
           setNotes({});
           setCompletedDays({});
+          setVariantOverrides({});
+          setActiveExercise(null);
           setConfirmReset(false);
           localStorage.removeItem(STORAGE_KEY);
           showToast('Datos restablecidos a referencias iniciales', 'amber');
-        };
-
-        const formatTimer = (sec) => {
-          const m = Math.floor(sec / 60);
-          const s = sec % 60;
-          return `${m}:${String(s).padStart(2, '0')}`;
         };
 
         const currentDayInfo = DAY_NAMES.find((d) => d.id === selectedDay);
@@ -2289,7 +2379,7 @@
                         Distribución semanal (pulsa para ir al día de esta semana)
                       </h3>
                       {DAY_NAMES.map((d) => {
-                        const completedCount = Object.values(completedDays).filter((c) => c.dayId === d.id).length;
+                        const completedCount = completedCountByDay[d.id] || 0;
                         return (
                           <button
                             key={d.id}
@@ -2350,7 +2440,7 @@
                           <Award className="w-4 h-4" />
                           <span className="text-xs font-bold uppercase">Ejercicios</span>
                         </div>
-                        <p className="text-2xl font-extrabold">{Object.keys(logs).length}</p>
+                        <p className="text-2xl font-extrabold">{exercisesWithHistoryCount}</p>
                         <p className="text-[11px] text-slate-400">con historial</p>
                       </div>
                     </div>
@@ -2364,7 +2454,7 @@
                         onChange={(e) => setSelectedProgressExId(e.target.value)}
                         className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-500"
                       >
-                        {allExercises.map((ex) => (
+                        {ALL_EXERCISES.map((ex) => (
                           <option key={ex.id} value={ex.id}>
                             D{ex.dayId} · {ex.variantA.name}
                           </option>
@@ -2402,41 +2492,6 @@
                         ))
                       )}
                     </div>
-
-
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-1.5 text-[11px] text-slate-400">
-                      <p className="text-xs font-bold text-slate-200">Créditos de ilustraciones</p>
-                      <p className="leading-relaxed">
-                        Ilustraciones de ejercicios procedentes de{' '}
-                        <a
-                          href="https://github.com/bryllim/workout-guide"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-emerald-400 underline underline-offset-2"
-                        >
-                          Workout Guide (Bryl Lim)
-                        </a>
-                        , basadas en el trabajo original de{' '}
-                        <a
-                          href="https://github.com/everkinetic/data"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-emerald-400 underline underline-offset-2"
-                        >
-                          Everkinetic
-                        </a>
-                        , bajo licencia{' '}
-                        <a
-                          href="https://creativecommons.org/licenses/by-sa/4.0/"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-emerald-400 underline underline-offset-2"
-                        >
-                          CC BY-SA 4.0
-                        </a>
-                        .
-                      </p>
-                    </div>
                   </div>
                 )}
 
@@ -2447,9 +2502,9 @@
                         <HardDrive className="w-5 h-5 text-emerald-400" />
                       </div>
                       <div>
-                        <h3 className="text-sm font-bold">Guardado automático en este dispositivo</h3>
+                        <h3 className="text-sm font-bold">Sincronización híbrida (Nube + Local)</h3>
                         <p className="text-xs text-slate-400 mt-1">
-                          Todos tus pesos, series, notas y entrenamientos se guardan automáticamente en el navegador. Usa Exportar JSON para hacer una copia de seguridad o pasar tus datos a otro móvil.
+                          Tus pesos, series y notas se guardan al instante en este dispositivo (modo sin conexión) y se sincronizan automáticamente con Firebase entre navegadores y dispositivos.
                         </p>
                       </div>
                     </div>
@@ -2651,13 +2706,13 @@
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => setRestSecondsLeft((s) => s + 15)}
+                      onClick={() => addRestSeconds(15)}
                       className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-slate-200"
                     >
                       +15s
                     </button>
                     <button
-                      onClick={() => setRestRunning((r) => !r)}
+                      onClick={toggleRestRunning}
                       className="p-2 rounded-lg bg-emerald-500 text-white"
                     >
                       {restRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -2666,6 +2721,7 @@
                       onClick={() => {
                         setRestRunning(false);
                         setRestSecondsLeft(0);
+                        restEndTimeRef.current = 0;
                       }}
                       className="p-2 rounded-lg bg-slate-800 text-slate-400"
                     >
@@ -2703,18 +2759,25 @@
               </nav>
 
               {/* MODAL EJERCICIO */}
-              {activeExercise && (
-                <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center">
-                  <div className="w-full max-w-lg max-h-[92vh] nova-sheet border-t sm:border rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden">
+              {activeExercise && (() => {
+                const activeBlock = getEffectiveBlock(activeExercise.id);
+                const activeVariantName = activeBlock === 'A' ? activeExercise.variantA.name : activeExercise.variantB.name;
+                return (
+                <div
+                  onClick={() => setActiveExercise(null)}
+                  className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center"
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full max-w-lg max-h-[92vh] nova-sheet border-t sm:border rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden"
+                  >
                     <div className="p-4 border-b border-slate-800 flex items-start justify-between gap-3">
                       <div>
                         <span className="text-[10px] font-bold uppercase text-emerald-400">
-                          Bloque {getEffectiveBlock(activeExercise.id)} · {activeExercise.muscle}
+                          Bloque {activeBlock} · {activeExercise.muscle}
                         </span>
                         <h2 className="text-base font-extrabold leading-snug mt-0.5">
-                          {getEffectiveBlock(activeExercise.id) === 'A'
-                            ? activeExercise.variantA.name
-                            : activeExercise.variantB.name}
+                          {activeVariantName}
                         </h2>
                       </div>
                       <button
@@ -2733,12 +2796,8 @@
                       <ExerciseDiagram
                         type={activeExercise.diagram}
                         exerciseId={activeExercise.id}
-                        variant={getEffectiveBlock(activeExercise.id)}
-                        label={
-                          getEffectiveBlock(activeExercise.id) === 'A'
-                            ? activeExercise.variantA.name
-                            : activeExercise.variantB.name
-                        }
+                        variant={activeBlock}
+                        label={activeVariantName}
                       />
 
                       <div className="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -2957,49 +3016,21 @@
                         </div>
                       )}
                     </div>
-
-
-                    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-1.5 text-[11px] text-slate-400">
-                      <p className="text-xs font-bold text-slate-200">Créditos de ilustraciones</p>
-                      <p className="leading-relaxed">
-                        Ilustraciones de ejercicios procedentes de{' '}
-                        <a
-                          href="https://github.com/bryllim/workout-guide"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-emerald-400 underline underline-offset-2"
-                        >
-                          Workout Guide (Bryl Lim)
-                        </a>
-                        , basadas en el trabajo original de{' '}
-                        <a
-                          href="https://github.com/everkinetic/data"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-emerald-400 underline underline-offset-2"
-                        >
-                          Everkinetic
-                        </a>
-                        , bajo licencia{' '}
-                        <a
-                          href="https://creativecommons.org/licenses/by-sa/4.0/"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-emerald-400 underline underline-offset-2"
-                        >
-                          CC BY-SA 4.0
-                        </a>
-                        .
-                      </p>
-                    </div>
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {/* RESUMEN FINAL */}
               {finishSummary && (
-                <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-                  <div className="w-full max-w-sm rounded-3xl nova-sheet border p-6 text-center space-y-4">
+                <div
+                  onClick={() => setFinishSummary(null)}
+                  className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full max-w-sm rounded-3xl nova-sheet border p-6 text-center space-y-4"
+                  >
                     <div className="w-16 h-16 mx-auto rounded-full nova-orb flex items-center justify-center">
                       <Award className="w-8 h-8 text-white drop-shadow" />
                     </div>
