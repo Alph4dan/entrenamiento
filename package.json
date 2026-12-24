@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/App.jsx --bundle --minify --target=es2020 --charset=utf8 --outfile=dist/app.js && tailwindcss -i src/styles.css -o dist/app.css --minify",
+    "build": "esbuild src/App.jsx --bundle --minify --target=es2020 --charset=utf8 --outfile=dist/app.js && tailwindcss -i src/styles.css -o dist/app.css --minify && node scripts/prepare-public.js",
     "test": "node --test"
   },
   "dependencies": {
