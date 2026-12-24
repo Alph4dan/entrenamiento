@@ -1,0 +1,143 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-obsidian: #03050b;
+  --surface-card: rgba(11, 16, 30, 0.72);
+  --surface-inset: rgba(4, 7, 15, 0.78);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-highlight: rgba(147, 197, 253, 0.38);
+}
+html,
+body {
+  background-color: var(--bg-obsidian);
+  color: #f1f5f9;
+  -webkit-tap-highlight-color: transparent;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.nova-bg {
+  background-color: var(--bg-obsidian);
+  background-image:
+    radial-gradient(125% 440px at 50% -80px, rgba(37, 99, 235, 0.68) 0%, rgba(30, 64, 175, 0.32) 42%, rgba(3, 5, 11, 0) 78%),
+    radial-gradient(70% 320px at 90% 8%, rgba(56, 189, 248, 0.16) 0%, rgba(3, 5, 11, 0) 70%),
+    radial-gradient(60% 280px at 10% 20%, rgba(79, 70, 229, 0.12) 0%, rgba(3, 5, 11, 0) 72%);
+  background-attachment: fixed;
+}
+.nova-orb {
+  background: radial-gradient(circle at 30% 24%, #eff6ff 0%, #60a5fa 25%, #2563eb 58%, #172554 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(255, 255, 255, 0.65),
+    inset 0 -4px 10px rgba(10, 16, 48, 0.75),
+    0 8px 26px -4px rgba(37, 99, 235, 0.8);
+}
+.nova-card {
+  background: linear-gradient(180deg, rgba(16, 23, 42, 0.74) 0%, rgba(9, 13, 25, 0.82) 100%);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 34px -18px rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.nova-inset {
+  background: var(--surface-inset);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.nova-card-hero {
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(59, 130, 246, 0.32) 0%, rgba(29, 78, 216, 0.12) 52%, rgba(9, 13, 26, 0.88) 100%);
+  border: 1px solid var(--border-highlight);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 20px 44px -20px rgba(37, 99, 235, 0.6);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+.nova-card-done {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.24) 0%, rgba(6, 95, 70, 0.14) 48%, rgba(9, 14, 26, 0.9) 100%);
+  border: 1.5px solid rgba(52, 211, 153, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.26),
+    0 14px 32px -14px rgba(16, 185, 129, 0.45);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.nova-glass {
+  background: rgba(11, 16, 30, 0.68);
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.nova-dock {
+  background: rgba(7, 10, 20, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 20px 45px -10px rgba(0, 0, 0, 0.85),
+    0 0 24px -8px rgba(37, 99, 235, 0.35);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+}
+.nova-btn-primary {
+  background: linear-gradient(92deg, #7cc0ff 0%, #4685ff 48%, #2563eb 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 12px 30px -8px rgba(59, 130, 246, 0.72);
+  border: 1px solid rgba(191, 219, 254, 0.38);
+}
+.nova-btn-primary:hover {
+  filter: brightness(1.07);
+}
+.nova-sheet {
+  background-color: #070b15;
+  background-image:
+    radial-gradient(110% 240px at 50% -30px, rgba(37, 99, 235, 0.34) 0%, rgba(7, 11, 21, 0) 76%);
+  border-color: rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 -24px 64px rgba(0, 0, 0, 0.82);
+  animation: sheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nova-fade-in {
+  animation: fadeScale 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes fadeScale {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* Ocultar flechas nativas de inputs numéricos en móvil */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}

@@ -1,0 +1,177 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { syncAction } from './sync.js';
+
+const STORAGE_KEY = 'rutina_pro_ab_v1';
+const SYNC_ID_KEY = 'rutina_pro_sync_id_v1';
+const DEFAULT_SYNC_ID = 'rutina-vicmac';
+
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyDr5iR8arqRk8_lfQjjVr0GVAHKSCOv9bo',
+  authDomain: 'entrenamiento-6b4d6.firebaseapp.com',
+  projectId: 'entrenamiento-6b4d6',
+  storageBucket: 'entrenamiento-6b4d6.firebasestorage.app',
+  messagingSenderId: '441345472765',
+  appId: '1:441345472765:web:2f7f0cb711b07fdcf82694',
+  measurementId: 'G-7YW5GRBRE8'
+};
+
+function readLocalData() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    // Con el almacenamiento restringido la app sigue funcionando en memoria.
+  }
+  return {
+    logs: saved?.logs || {},
+    notes: saved?.notes || {},
+    completedDays: saved?.completedDays || {},
+    settings: { defaultRestSec: 90, soundEnabled: true, ...saved?.settings },
+    updatedAt: Number(saved?.updatedAt) || 0
+  };
+}
+
+function readSyncId() {
+  try {
+    return localStorage.getItem(SYNC_ID_KEY) || DEFAULT_SYNC_ID;
+  } catch {
+    return DEFAULT_SYNC_ID;
+  }
+}
+
+// Los scripts defer de Firebase se ejecutan después de app.js y antes de este evento.
+const firebaseReady = new Promise((resolve) => {
+  document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const { firebase } = window;
+      if (!firebase?.firestore) return resolve(null);
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      const db = firebase.firestore();
+      db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+      resolve(db);
+    } catch {
+      resolve(null);
+    }
+  }, { once: true });
+});
+
+export function useWorkoutData() {
+  const [data, setData] = useState(readLocalData);
+  const [syncId, setSyncId] = useState(readSyncId);
+  const [syncStatus, setSyncStatus] = useState('connecting');
+  const [syncError, setSyncError] = useState('');
+  const latest = useRef(data);
+  const upload = useRef(null);
+  const edited = useRef(false);
+  const debounce = useRef(null);
+
+  const persist = useCallback((next) => {
+    latest.current = next;
+    setData(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // La sincronización puede continuar aunque no haya espacio local.
+    }
+  }, []);
+
+  // Solo las ediciones del usuario cambian la fecha del registro.
+  const saveChanges = useCallback((patch, immediate = false) => {
+    const current = latest.current;
+    const changes = typeof patch === 'function' ? patch(current) : patch;
+    edited.current = true;
+    persist({ ...current, ...changes, updatedAt: Date.now() });
+    clearTimeout(debounce.current);
+    if (!upload.current) return;
+    if (immediate) upload.current();
+    else debounce.current = setTimeout(upload.current, 550);
+  }, [persist]);
+
+  useEffect(() => {
+    let closed = false;
+    let unsubscribe;
+    setSyncStatus('connecting');
+    setSyncError('');
+
+    function onError(error) {
+      if (closed) return;
+      setSyncStatus('error');
+      setSyncError(error?.code === 'permission-denied'
+        ? 'Permiso denegado en reglas de Firestore'
+        : error?.message || 'Error de conexión');
+    }
+
+    firebaseReady.then((db) => {
+      if (closed) return;
+      if (!db) {
+        setSyncStatus('offline');
+        return;
+      }
+
+      const doc = db.collection('routines').doc(syncId);
+      async function push() {
+        clearTimeout(debounce.current);
+        const payload = latest.current;
+        setSyncStatus('syncing');
+        try {
+          await doc.set(payload, { merge: true });
+          if (!closed && latest.current === payload) {
+            setSyncStatus('synced');
+            setSyncError('');
+          }
+        } catch (error) {
+          onError(error);
+        }
+      }
+
+      unsubscribe = doc.onSnapshot({ includeMetadataChanges: true }, (snap) => {
+        if (closed || snap.metadata.hasPendingWrites) return;
+        const remote = snap.exists ? snap.data() : null;
+        const local = latest.current;
+
+        const { fromCache } = snap.metadata;
+        if (!fromCache) upload.current = push;
+        const action = syncAction(local, remote, fromCache, edited.current);
+
+        if (action === 'download') {
+          edited.current = false;
+          clearTimeout(debounce.current);
+          persist({
+            logs: remote.logs || local.logs,
+            notes: remote.notes || local.notes,
+            completedDays: remote.completedDays || local.completedDays,
+            settings: { ...local.settings, ...remote.settings },
+            updatedAt: Number(remote.updatedAt)
+          });
+        } else if (action === 'upload') {
+          if (!local.updatedAt) persist({ ...local, updatedAt: Date.now() });
+          push();
+          return;
+        }
+        setSyncStatus(snap.metadata.fromCache ? 'offline' : 'synced');
+        setSyncError('');
+      }, onError);
+    }).catch(onError);
+
+    return () => {
+      closed = true;
+      clearTimeout(debounce.current);
+      upload.current = null;
+      unsubscribe?.();
+    };
+  }, [syncId, persist]);
+
+  function changeSyncId(id) {
+    if (id === syncId) return;
+    try {
+      localStorage.setItem(SYNC_ID_KEY, id);
+    } catch {
+      // El código sigue siendo válido durante la sesión.
+    }
+    edited.current = false;
+    persist({ ...latest.current, updatedAt: 0 });
+    setSyncId(id);
+  }
+
+  return { data, saveChanges, syncId, changeSyncId, syncStatus, syncError };
+}
