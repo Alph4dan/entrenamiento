@@ -1,9 +1,8 @@
 import React, { memo, useEffect, useState } from 'react';
-import { Dumbbell } from './icons';
+import { Dumbbell, Pause, Play } from './icons';
+import { MEDIA } from './media';
 
-// =======================================================================
-// COMPONENTE DE ILUSTRACIONES SVG ANIMADAS (WORKOUT GUIDE · CC BY-SA 4.0)
-// =======================================================================
+// Respaldo local de las demostraciones CC0 (Workout Guide · CC BY-SA 4.0).
 
 const EXERCISE_ASSET_MAP = {
   // Día 1: Pecho + Tríceps
@@ -111,187 +110,77 @@ const MUSCLE_INFO = {
   bike_cardio: { primaryMuscle: 'Cuádriceps y cardio', secondaryMuscles: ['Gemelos', 'Glúteo'] }
 };
 
-const FRAME_SEQUENCE = [1, 2, 3, 2];
-const FRAME_LABELS = {
-  1: 'Posición inicial',
-  2: 'Fase media',
-  3: 'Posición final'
-};
-
-function getExerciseAssetSlug(exerciseId, variant, type) {
-  const mapped = exerciseId && EXERCISE_ASSET_MAP[exerciseId];
-  if (mapped) {
-    return mapped[variant] || mapped.A;
-  }
-  return DIAGRAM_FALLBACK_SLUG[type] || 'incline-dumbbell-press';
-}
-
-export const ExerciseDiagram = memo(function ExerciseDiagram({ type, exerciseId, variant = 'A', mini = false, label = '' }) {
-  const slug = getExerciseAssetSlug(exerciseId, variant, type);
-  const [isPlaying, setIsPlaying] = useState(!mini);
-  const [seqIdx, setSeqIdx] = useState(0);
-  const [manualFrame, setManualFrame] = useState(1);
+function Demo({ still, slug, label, mini, muscle }) {
+  const [failedImage, setFailedImage] = useState(false);
+  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [speed, setSpeed] = useState(1);
-  const [imgError, setImgError] = useState(false);
+  const [position, setPosition] = useState(0);
+
+  const fixed = still === 'plank' || still === 'stationary-bike';
+  const illustration = still && !failedImage;
+  const frames = illustration
+    ? (fixed ? ['hold'] : ['start', 'end']).map(f => `./assets/media/${still}-${f}.webp`)
+    : slug ? [1, 2, 3].map(f => `./assets/exercises/${slug}/frame-${f}.svg`) : [];
+  const sequence = frames.length === 3 ? [0, 1, 2, 1] : [0, 1];
+  const frame = sequence[position % sequence.length];
 
   useEffect(() => {
-    setSeqIdx(0);
-    setManualFrame(1);
-    setImgError(false);
-  }, [slug]);
-
-  useEffect(() => {
-    if (mini || !isPlaying) return undefined;
-    const intervalMs = speed === 1 ? 650 : 1250;
-    const timer = setInterval(() => {
-      setSeqIdx((prev) => (prev + 1) % FRAME_SEQUENCE.length);
-    }, intervalMs);
+    if (mini || !playing || frames.length < 2) return;
+    const timer = setInterval(() => setPosition(n => n + 1), (frames.length === 3 ? 700 : 1200) / speed);
     return () => clearInterval(timer);
-  }, [mini, isPlaying, speed]);
-
-  const activeFrame = isPlaying ? FRAME_SEQUENCE[seqIdx] : manualFrame;
-  const muscleMeta = MUSCLE_INFO[type] || {
-    primaryMuscle: 'Grupo principal',
-    secondaryMuscles: ['Sinergistas']
-  };
-
-  const selectFrame = (frame) => {
-    setIsPlaying(false);
-    setManualFrame(frame);
-  };
+  }, [mini, frames.length, playing, speed]);
 
   if (mini) {
     return (
-      <div className="w-20 h-20 rounded-2xl bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.18),rgba(4,7,15,0.95)_75%)] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] flex items-center justify-center shrink-0 overflow-hidden p-1.5">
-        {imgError ? (
-          <Dumbbell className="w-7 h-7 text-slate-600" />
-        ) : (
-          <img
-            src={`./assets/exercises/${slug}/frame-1.svg`}
-            alt={label || muscleMeta.primaryMuscle}
-            loading="lazy"
-            onError={() => setImgError(true)}
-            className="w-full h-full object-contain opacity-95 select-none pointer-events-none drop-shadow-[0_2px_8px_rgba(96,165,250,0.22)]"
-          />
-        )}
+      <div className="w-full h-full rounded-2xl bg-[#10121a] border border-white/10 flex items-center justify-center overflow-hidden">
+        {frames.length ? (
+          <img src={frames[0]} alt={label} loading="lazy" onError={() => setFailedImage(true)}
+            className="w-full h-full object-contain select-none pointer-events-none" />
+        ) : <Dumbbell className="w-6 h-6 text-slate-400" />}
       </div>
     );
   }
-
   return (
-    <div className="rounded-2xl bg-[#070b15]/90 border border-white/10 overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-      <div className="px-3 py-2 bg-slate-950/90 border-b border-slate-800/80 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          {[1, 2, 3].map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => selectFrame(f)}
-              className={`w-6 h-6 rounded-md text-[10px] font-extrabold transition-all ${
-                activeFrame === f
-                  ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30'
-                  : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200'
-              }`}
-              title={FRAME_LABELS[f]}
-            >
-              {f}
+    <div className="rounded-2xl bg-slate-950 border border-white/10 overflow-hidden">
+      <div className="relative h-60 bg-[#10121a]">
+        {frames.length ? frames.map((src, index) => (
+          <img key={src} src={src} alt={label} aria-hidden={index !== frame}
+            onError={() => setFailedImage(true)}
+            className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-200 ${index === frame ? 'opacity-100' : 'opacity-0'}`} />
+        )) : <p className="text-center pt-10 text-slate-400 text-xs">Demostración no disponible</p>}
+      </div>
+      {frames.length > 1 && (
+        <div className="flex items-center gap-2 p-2 text-xs font-bold">
+          <button type="button" className="bg-blue-500 rounded-xl w-10 h-9 grid place-items-center shrink-0"
+            aria-label={playing ? 'Pausar demostración' : 'Reproducir demostración'} onClick={() => setPlaying(p => !p)}>
+            {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+          </button>
+          {frames.map((src, i) => (
+            <button type="button" key={src} onClick={() => { setPlaying(false); setPosition(i); }}
+              className={`flex-1 py-2 rounded-lg ${frame === i ? 'bg-blue-400/20 text-blue-200' : 'text-slate-400'}`}>
+              {i === 0 ? 'Inicio' : i === frames.length - 1 ? 'Fin' : 'Media'}
             </button>
           ))}
+          <button type="button" onClick={() => setSpeed(s => s === 1 ? 0.5 : 1)}
+            className="w-12 py-2 rounded-xl bg-slate-800 text-blue-200" aria-label="Cambiar velocidad">{speed}×</button>
         </div>
-
-        <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 shrink-0">
-          {FRAME_LABELS[activeFrame]}
-        </span>
-      </div>
-
-      <div className="relative h-60 sm:h-64 flex items-center justify-center bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.22),transparent_68%)] p-3">
-        {imgError ? (
-          <div className="text-center space-y-2 text-slate-500">
-            <Dumbbell className="w-10 h-10 mx-auto" />
-            <p className="text-xs">Ilustración no disponible</p>
-          </div>
-        ) : (
-          [1, 2, 3].map((f) => (
-            <img
-              key={`${slug}-${f}`}
-              src={`./assets/exercises/${slug}/frame-${f}.svg`}
-              alt={`${label || muscleMeta.primaryMuscle} — ${FRAME_LABELS[f]}`}
-              onError={() => setImgError(true)}
-              className={`absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] object-contain select-none pointer-events-none transition-opacity duration-200 ${
-                activeFrame === f ? 'opacity-100' : 'opacity-0'
-              }`}
-            />
-          ))
-        )}
-
-        <span className="absolute bottom-2 right-2.5 text-[9px] text-slate-500/80 select-none">
-          Workout Guide / Everkinetic · CC BY-SA 4.0
-        </span>
-      </div>
-
-      <div className="px-3 py-2 bg-slate-950/90 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="relative flex h-2.5 w-2.5 shrink-0">
-            {isPlaying && (
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-            )}
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-          </span>
-          <span className="font-extrabold text-emerald-300 truncate">{muscleMeta.primaryMuscle}</span>
+      )}
+      <div className="px-3 py-2 border-t border-white/10 text-[11px]">
+        <div className="flex justify-between gap-2">
+          <span className="font-bold text-blue-300">{muscle.primaryMuscle}</span>
+          <span className="text-slate-400">{illustration ? 'Guía visual IA · CC0' : 'Workout Guide · CC BY-SA 4.0'}</span>
         </div>
-
-        <div className="flex items-center gap-1.5 text-[10px] text-amber-300/90">
-          <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-          <span className="font-semibold truncate">Sec: {muscleMeta.secondaryMuscles.join(', ')}</span>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-1.5 p-2.5 bg-slate-900/90 border-t border-slate-800">
-        <button
-          type="button"
-          onClick={() => selectFrame(1)}
-          className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
-            !isPlaying && activeFrame === 1 ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-300'
-          }`}
-        >
-          Inicio
-        </button>
-        <button
-          type="button"
-          onClick={() => selectFrame(2)}
-          className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
-            !isPlaying && activeFrame === 2 ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-300'
-          }`}
-        >
-          Media
-        </button>
-        <button
-          type="button"
-          onClick={() => selectFrame(3)}
-          className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
-            !isPlaying && activeFrame === 3 ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-300'
-          }`}
-        >
-          Fin
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsPlaying((p) => !p)}
-          className={`flex-[1.3] py-2 rounded-xl text-xs font-bold transition-all active:scale-95 ${
-            isPlaying ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20' : 'bg-slate-800 text-slate-300'
-          }`}
-        >
-          {isPlaying ? '⏸ Pausar' : '▶ Animar'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
-          className="px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-950 border border-slate-700 text-emerald-400 active:scale-95"
-          title="Cambiar velocidad"
-        >
-          {speed}x
-        </button>
+        <p className="text-slate-400">{muscle.secondaryMuscles.join(' · ')}</p>
       </div>
     </div>
   );
+}
+
+export const ExerciseDiagram = memo(function ExerciseDiagram({ type, exerciseId, variant = 'A', mini, label = '' }) {
+  const still = MEDIA[exerciseId]?.[variant];
+  const slug = EXERCISE_ASSET_MAP[exerciseId]?.[variant] || (!still && DIAGRAM_FALLBACK_SLUG[type]);
+  const muscle = exerciseId === 'd3_e1' && variant === 'B'
+    ? { primaryMuscle: 'Cadera', secondaryMuscles: ['Abductores', 'Aductores'] }
+    : MUSCLE_INFO[type];
+  return <Demo key={exerciseId + variant} still={still} slug={slug} label={label} mini={mini} muscle={muscle} />;
 });

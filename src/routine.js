@@ -11,7 +11,7 @@ export const DAY_NAMES = [
 export const ROUTINE_DATA = {
   1: {
     title: 'Pecho + Tríceps',
-    subtitle: 'Empujes controlados · Volumen optimizado sin fatiga basura',
+    subtitle: 'Press inclinado, empuje horizontal y trabajo de tríceps',
     exercises: [
       {
         id: 'd1_e1',
@@ -191,7 +191,7 @@ export const ROUTINE_DATA = {
   },
   3: {
     title: 'Pierna (Cuádriceps · Máquinas)',
-    subtitle: '100% guiado y adaptado para proteger la rodilla derecha',
+    subtitle: 'Trabajo guiado con atención a la rodilla derecha',
     kneeBanner: 'Prioriza pies altos en prensa, bajadas en 2–3 s, sin rebotar ni bloquear la rodilla derecha arriba.',
     exercises: [
       {
@@ -203,11 +203,11 @@ export const ROUTINE_DATA = {
         defaultReps: 15,
         variantA: { name: 'Curl femoral sentado (activación previa)', ref: '25–30 kg', defaultWeight: 25 },
         variantB: { name: 'Abductores o aductores en máquina', ref: '35–45 kg', defaultWeight: 40 },
-        cue: 'Lubrica la rodilla y activa la cadena posterior antes de empujar peso.',
+        cue: 'Calienta con una carga ligera antes de la prensa.',
         prep: 'Ajusta el rodillo sobre los muslos para que la cadera no se levante.',
         exec: 'Recoge controlado hasta atrás, pausa 1 s y devuelve lento sin tirones.',
         mistake: 'Usar demasiado peso al principio fatigando en exceso antes de la prensa.',
-        kneeNote: 'Hacer curl femoral antes de la prensa mejora la lubricación y estabilidad de la rodilla derecha.'
+        kneeNote: 'Mantén un recorrido cómodo y evita forzar la rodilla derecha.'
       },
       {
         id: 'd3_e2',
@@ -378,7 +378,7 @@ export const ROUTINE_DATA = {
   5: {
     title: 'Pierna (Femoral/Glúteo) + Brazos',
     subtitle: 'Cadena posterior en máquinas + recordatorio de bíceps y tríceps',
-    kneeBanner: 'Empieza con curl femoral sentado. Evita hiperextender la rodilla en peso muerto rumano.',
+    kneeBanner: 'En el peso muerto rumano, evita hiperextender la rodilla derecha.',
     exercises: [
       {
         id: 'd5_e1',

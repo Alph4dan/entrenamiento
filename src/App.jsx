@@ -6,11 +6,13 @@ import {
   TrendingUp, Upload, Volume2, VolumeX, XIcon
 } from './icons';
 import {
-  MONTH_NAMES_ES, MONTH_SHORT_ES, formatHumanDate, getEntryDateKey,
+  MONTH_NAMES_ES, MONTH_SHORT_ES, formatHumanDate,
   getMonthWeeks, getWeekdayMonSun, parseDateKey, toDateKey
 } from './dates';
-import { DAY_NAMES, ROUTINE_DATA, ALL_EXERCISES } from './routine';
-import { indexHistory, summarizeWorkout } from './history';
+import { DAY_NAMES, ROUTINE_DATA } from './routine';
+import { CATALOG, ZONES, choose, exercisesForDate, packPlan, weightStep, zones } from './planner';
+import { ExercisePicker, PlanInfo } from './ExercisePicker';
+import { draftFor, indexHistory, isComplete, maxWeight, previousEntry, recordSets, summarizeWorkout } from './history';
 import { useWorkoutData } from './useWorkoutData';
 import { DayProgressRing, HistoryList, WeightProgressChart } from './Progress';
 import { ExerciseDiagram } from './ExerciseDiagram';
@@ -39,9 +41,9 @@ function App() {
     return { year: now.getFullYear(), month: now.getMonth() };
   });
 
-  const [variantOverrides, setVariantOverrides] = useState({});
+  const [picker, setPicker] = useState(null);
   const { data, saveChanges, syncId, changeSyncId, syncStatus, syncError } = useWorkoutData();
-  const { logs, notes, completedDays, settings } = data;
+  const { logs, notes, completedDays, dayPlans, settings } = data;
   const [syncIdDraft, setSyncIdDraft] = useState(syncId);
   const [restTimer, setRestTimer] = useState(null);
   const closeRestTimer = useCallback(() => setRestTimer(null), []);
@@ -97,14 +99,13 @@ function App() {
   const isFutureDate = selectedDateKey > todayKey;
   const isPastDate = selectedDateKey < todayKey;
 
-  const { byDate, lastWeights, exercisesWithHistoryCount } = useMemo(() => indexHistory(logs), [logs]);
+  const { byDate, exercisesWithHistoryCount } = useMemo(() => indexHistory(logs), [logs]);
   const selectedEntries = byDate.get(selectedDateKey);
 
   const selectDate = (key) => {
     setSelectedDateKey(key);
     const dt = parseDateKey(key);
     setViewMonth({ year: dt.getFullYear(), month: dt.getMonth() });
-    setVariantOverrides({});
   };
 
   const shiftMonth = (delta) => {
@@ -115,7 +116,6 @@ function App() {
     if (!weekObj) return;
     const match = weekObj.days.find((d) => d.dayOfWeek === selectedDay) || weekObj.days[0];
     setSelectedDateKey(match.key);
-    setVariantOverrides({});
   };
 
   const showToast = useCallback((message, tone = 'emerald') => {
@@ -137,50 +137,38 @@ function App() {
     showToast(`Sincronizando con "${cleaned}"`, 'emerald');
   };
 
-  const getEffectiveBlock = useCallback((exId) => variantOverrides[exId] || weekBlock, [variantOverrides, weekBlock]);
+  const exercises = useMemo(() => exercisesForDate(
+    selectedDateKey, weekBlock, byDate, dayPlans[selectedDateKey], completedDays[selectedDateKey]
+  ), [selectedDateKey, weekBlock, byDate, dayPlans, completedDays]);
 
-  const toggleExerciseBlock = useCallback((exId, currentBlk) => {
-    setVariantOverrides((prev) => ({
-      ...prev,
-      [exId]: currentBlk === 'A' ? 'B' : 'A'
-    }));
-  }, []);
+  function planPatch(list) {
+    return { dayPlans: { ...dayPlans, [selectedDateKey]: packPlan(list) } };
+  }
 
-  const getLastWeightForExercise = useCallback(
-    (ex) => {
-      if (lastWeights[ex.id]) return lastWeights[ex.id];
-      const blk = getEffectiveBlock(ex.id);
-      return blk === 'A' ? ex.variantA.ref : ex.variantB.ref;
-    },
-    [lastWeights, getEffectiveBlock]
-  );
+  function editPlan(replacing, next) {
+    const list = [...exercises];
+    if (replacing) {
+      const index = list.findIndex(ex => ex.id === replacing.id);
+      if (index < 0) return;
+      list.splice(index, 1, ...(next ? [next] : []));
+    } else {
+      list.push(next);
+    }
+    saveChanges(planPatch(list));
+    setPicker(null);
+    showToast(next ? 'Plan actualizado solo para esta fecha' : 'Ejercicio quitado. Historial conservado.');
+  }
 
-  const openExerciseModal = useCallback(
-    (ex) => {
-      setActiveExercise(ex);
-      setModalTab('sets');
-      const history = logs[ex.id] || [];
-      const blk = getEffectiveBlock(ex.id);
-      const defaultW = blk === 'A' ? ex.variantA.defaultWeight : ex.variantB.defaultWeight;
-      const sameDateEntry = selectedEntries?.get(ex.id);
+  function getLastWeightForExercise(ex) {
+    const entry = selectedEntries?.get(ex.id) || previousEntry(logs[ex.id], selectedDateKey, ex.block);
+    return entry ? `${maxWeight(entry)} kg` : ex['variant' + ex.block].ref;
+  }
 
-      if (sameDateEntry && sameDateEntry.sets?.length > 0) {
-        setDraftSets(sameDateEntry.sets.map((s) => ({ weight: s.weight, reps: s.reps, done: true })));
-      } else if (history.length > 0) {
-        const lastSets = history[history.length - 1].sets;
-        setDraftSets(lastSets.map((s) => ({ weight: s.weight, reps: s.reps, done: false })));
-      } else {
-        setDraftSets(
-          Array.from({ length: ex.defaultSets }, () => ({
-            weight: defaultW,
-            reps: ex.defaultReps,
-            done: false
-          }))
-        );
-      }
-    },
-    [logs, getEffectiveBlock, selectedEntries]
-  );
+  function openExerciseModal(ex) {
+    setActiveExercise(ex);
+    setModalTab('sets');
+    setDraftSets(draftFor(ex, selectedEntries?.get(ex.id), previousEntry(logs[ex.id], selectedDateKey, ex.block)));
+  }
 
   const toggleDraftSetDone = (index) => {
     if (!draftSets[index].done) {
@@ -202,9 +190,9 @@ function App() {
 
   const saveExerciseLog = () => {
     if (!activeExercise) return;
-    const validSets = draftSets.filter((s) => s.weight >= 0 && s.reps > 0);
-    if (validSets.length === 0) {
-      showToast('Añade al menos una serie válida', 'amber');
+    const recorded = recordSets(draftSets);
+    if (!recorded) {
+      showToast('Marca las series realizadas y revisa sus repeticiones', 'amber');
       return;
     }
     const entry = {
@@ -212,16 +200,25 @@ function App() {
       date: `${selectedDateKey}T12:00:00`,
       dateKey: selectedDateKey,
       week: selectedWeek,
-      variant: getEffectiveBlock(activeExercise.id),
-      sets: validSets.map((s) => ({ weight: s.weight, reps: s.reps }))
+      variant: activeExercise.block,
+      ...recorded
     };
     const existing = logs[activeExercise.id] || [];
-    const otherDates = existing.filter((e) => getEntryDateKey(e) !== selectedDateKey);
-    saveChanges({ logs: { ...logs, [activeExercise.id]: [...otherDates, entry] } });
-    showToast(
-      isToday ? '¡Pesos y series guardados!' : `Guardado en ${formatHumanDate(selectedDateKey)}`,
-      'emerald'
-    );
+    const original = selectedEntries?.get(activeExercise.id);
+    // En copias antiguas puede haber más de un registro en la misma fecha.
+    const updated = original
+      ? existing.map(item => item === original ? { ...item, ...entry, id: item.id || entry.id } : item)
+      : [...existing, entry];
+    const nextLogs = { ...logs, [activeExercise.id]: updated };
+    const summary = completedDays[selectedDateKey];
+    saveChanges({
+      ...planPatch(exercises),
+      logs: nextLogs,
+      ...(summary && { completedDays: { ...completedDays, [selectedDateKey]: {
+        ...summary, ...summarizeWorkout(CATALOG, nextLogs, selectedDateKey)
+      } } })
+    });
+    showToast(`${entry.sets.length}/${entry.plannedSets} series · ${formatHumanDate(selectedDateKey)}`);
     setActiveExercise(null);
   };
 
@@ -248,9 +245,9 @@ function App() {
       title: dayData.title,
       week: selectedWeek,
       block: weekBlock,
-      ...summarizeWorkout(dayData.exercises, logs, targetKey)
+      ...summarizeWorkout(CATALOG, logs, targetKey)
     };
-    saveChanges({ completedDays: { ...completedDays, [targetKey]: summary } });
+    saveChanges({ ...planPatch(exercises), completedDays: { ...completedDays, [targetKey]: summary } });
     setFinishSummary(summary);
   };
 
@@ -264,7 +261,7 @@ function App() {
   }, [completedDays]);
 
   const exportBackupJSON = () => {
-    const blob = new Blob([JSON.stringify({ logs, notes, completedDays, settings }, null, 2)], {
+    const blob = new Blob([JSON.stringify({ logs, notes, completedDays, dayPlans, settings }, null, 2)], {
       type: 'application/json'
     });
     const url = URL.createObjectURL(blob);
@@ -287,6 +284,7 @@ function App() {
         saveChanges((current) => ({
           logs: parsed.logs || current.logs,
           notes: parsed.notes || current.notes,
+          dayPlans: parsed.dayPlans || current.dayPlans,
           completedDays: parsed.completedDays || current.completedDays,
           settings: { ...current.settings, ...parsed.settings }
         }));
@@ -300,8 +298,7 @@ function App() {
   };
 
   const resetAllData = () => {
-    saveChanges({ logs: {}, notes: {}, completedDays: {} });
-    setVariantOverrides({});
+    saveChanges({ logs: {}, notes: {}, completedDays: {}, dayPlans: {} });
     setActiveExercise(null);
     setConfirmReset(false);
     showToast('Datos restablecidos a referencias iniciales', 'amber');
@@ -309,9 +306,8 @@ function App() {
 
   const currentDayInfo = DAY_NAMES.find((d) => d.id === selectedDay);
   const currentRoutine = ROUTINE_DATA[selectedDay];
-  const doneInDayCount = currentRoutine
-    ? currentRoutine.exercises.filter((ex) => selectedEntries?.has(ex.id)).length
-    : 0;
+  const outsidePlan = [...(selectedEntries?.keys() || [])].filter(id => !exercises.some(ex => ex.id === id));
+  const doneInDayCount = exercises.filter(ex => isComplete(selectedEntries?.get(ex.id))).length;
 
   return (
     <div className="min-h-screen nova-bg text-slate-100 font-sans selection:bg-blue-500/35 pb-28">
@@ -450,8 +446,7 @@ function App() {
                       key={slot.key}
                       onClick={() => {
                         setSelectedDateKey(slot.key);
-                        setVariantOverrides({});
-                      }}
+                                          }}
                       className={`flex-1 min-w-[44px] py-2 rounded-2xl flex flex-col items-center justify-center transition-all active:scale-95 border tabular-nums ${
                         active
                           ? 'bg-gradient-to-b from-blue-500/30 to-blue-600/10 border-blue-400 text-blue-200 shadow-[0_6px_18px_-6px_rgba(59,130,246,0.55),inset_0_1px_0_rgba(255,255,255,0.2)]'
@@ -520,9 +515,10 @@ function App() {
                         <h2 className="text-xl font-extrabold tracking-tight text-white">{currentRoutine.title}</h2>
                         <p className="text-xs text-blue-100/70 mt-1">{currentRoutine.subtitle}</p>
                       </div>
-                      <DayProgressRing done={doneInDayCount} total={currentRoutine.exercises.length} />
+                      <DayProgressRing done={doneInDayCount} total={exercises.length} />
                     </div>
 
+                    <PlanInfo />
                     {currentRoutine.kneeBanner && (
                       <div className="mt-3.5 p-3 rounded-2xl bg-amber-500/10 border border-amber-400/25 flex items-start gap-2.5">
                         <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
@@ -533,14 +529,14 @@ function App() {
                     <div className="mt-3.5 h-1 w-full rounded-full bg-white/10 overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${
-                          doneInDayCount >= currentRoutine.exercises.length && currentRoutine.exercises.length > 0
+                          doneInDayCount >= exercises.length && exercises.length > 0
                             ? 'bg-gradient-to-r from-[#34d399] to-[#22c55e]'
                             : 'bg-gradient-to-r from-sky-400 via-blue-400 to-indigo-400'
                         }`}
                         style={{
                           width: `${
-                            currentRoutine.exercises.length > 0
-                              ? Math.round((doneInDayCount / currentRoutine.exercises.length) * 100)
+                            exercises.length > 0
+                              ? Math.round((doneInDayCount / exercises.length) * 100)
                               : 0
                           }%`
                         }}
@@ -548,22 +544,33 @@ function App() {
                     </div>
                   </div>
 
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-extrabold">Ejercicios · {exercises.length}</h3>
+                    <button onClick={() => setPicker({})} className="flex items-center gap-1.5 rounded-xl border border-blue-400/30 bg-blue-400/10 px-3 py-2.5 text-xs font-bold text-blue-200">
+                      <Plus className="w-4 h-4" /> Añadir ejercicio
+                    </button>
+                  </div>
                   <div className="space-y-3">
-                    {currentRoutine.exercises.map((ex, idx) => {
-                      const blk = getEffectiveBlock(ex.id);
-                      return (
-                        <ExerciseCard
-                          key={ex.id}
-                          ex={ex}
-                          idx={idx}
-                          blk={blk}
-                          lastW={getLastWeightForExercise(ex)}
-                          hasTodayLog={selectedEntries?.has(ex.id)}
-                          onOpen={openExerciseModal}
-                          onToggleBlock={toggleExerciseBlock}
-                        />
-                      );
-                    })}
+                    {exercises.map((ex, idx) => (
+                      <ExerciseCard
+                        key={ex.id}
+                        ex={ex}
+                        idx={idx}
+                        blk={ex.block}
+                        lastW={getLastWeightForExercise(ex)}
+                        complete={isComplete(selectedEntries?.get(ex.id))}
+                        entry={selectedEntries?.get(ex.id)}
+                        onOpen={openExerciseModal}
+                        onChange={replacing => setPicker({ replacing })}
+                        onToggleBlock={item => editPlan(item, choose(item, item.block === 'A' ? 'B' : 'A'))}
+                      />
+                    ))}
+                    {outsidePlan.length > 0 && (
+                      <p className="text-xs text-slate-400 leading-relaxed">
+                        Hay series guardadas fuera del plan que siguen contando en el resumen. Puedes recuperar el ejercicio desde «Añadir ejercicio».
+                      </p>
+                    )}
+                    {!exercises.length && <p className="text-center text-sm text-slate-400 py-4">Añade ejercicios para preparar tu sesión.</p>}
                   </div>
 
                   <button
@@ -763,11 +770,18 @@ function App() {
                   onChange={(e) => setSelectedProgressExId(e.target.value)}
                   className="w-full rounded-xl nova-inset px-3 py-2.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-blue-400"
                 >
-                  {ALL_EXERCISES.map((ex) => (
-                    <option key={ex.id} value={ex.id} className="bg-[#070b15]">
-                      D{ex.dayId} · {ex.variantA.name}
-                    </option>
-                  ))}
+                  {ZONES.map(zone => {
+                    const options = CATALOG.filter(ex => zones(ex, 'A')[0] === zone);
+                    return options.length > 0 && (
+                      <optgroup key={zone} label={zone} className="bg-[#070b15]">
+                        {options.map(ex => (
+                          <option key={ex.id} value={ex.id}>
+                            {ex.dayId && `D${ex.dayId} · `}{ex.variantA.name}{ex.variantB && ` / ${ex.variantB.name}`}
+                          </option>
+                        ))}
+                      </optgroup>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -940,7 +954,8 @@ function App() {
               </div>
 
               <div className="rounded-2xl nova-card p-4 space-y-1.5 text-[11px] text-slate-400">
-                <p className="text-xs font-bold text-slate-200">Créditos de ilustraciones</p>
+                <p className="text-xs font-bold text-slate-200">Créditos de las demostraciones</p>
+                <p>Imágenes de <a href="https://github.com/hitmanrepo/open-exercise-illustrations" target="_blank" rel="noreferrer" className="text-blue-300 underline">Open Exercise Illustrations</a> bajo <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="text-blue-300 underline">CC0 1.0</a>. Generadas con IA. El equipo y la ejecución pueden variar.</p>
                 <p className="leading-relaxed">
                   Ilustraciones de ejercicios procedentes de{' '}
                   <a
@@ -1012,9 +1027,16 @@ function App() {
           </div>
         </nav>
 
+        {picker && (
+          <ExercisePicker date={selectedDateKey} replacing={picker.replacing} exercises={exercises}
+            entries={selectedEntries} onClose={() => setPicker(null)} onChange={ex => editPlan(picker.replacing, ex)} />
+        )}
+
         {/* MODAL EJERCICIO */}
         {activeExercise && (() => {
-          const activeBlock = getEffectiveBlock(activeExercise.id);
+          const activeBlock = activeExercise.block;
+          const step = weightStep(activeExercise);
+          const completedSets = draftSets.filter(s => s.done).length;
           const activeVariantName = activeBlock === 'A' ? activeExercise.variantA.name : activeExercise.variantB.name;
           return (
           <div
@@ -1075,14 +1097,14 @@ function App() {
                   <div className="space-y-3">
                     <div className="rounded-xl nova-inset px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
                       <span className="text-slate-400">
-                        Objetivo: <strong className="text-slate-100">{activeExercise.setsRange} reps</strong>
+                        Objetivo <strong className="text-slate-100">{activeExercise.setsRange}</strong>
                       </span>
                       <span className="text-blue-300 font-extrabold">
-                        Última: {getLastWeightForExercise(activeExercise)} × {activeExercise.defaultReps} reps
+                        Ajuste ±{step} kg
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-[28px_1fr_1fr_38px] gap-2 px-2 text-[10px] font-extrabold uppercase tracking-wider">
+                    <div className="grid grid-cols-[22px_1fr_1fr_36px] gap-1 px-1 text-[10px] font-extrabold uppercase tracking-wider">
                       <span className="text-slate-500 text-center">#</span>
                       <span className="text-blue-300 flex items-center justify-center gap-1">
                         <Dumbbell className="w-3 h-3" /> PESO (kg)
@@ -1096,7 +1118,7 @@ function App() {
                     {draftSets.map((s, idx) => (
                       <div
                         key={idx}
-                        className={`p-2 rounded-2xl border grid grid-cols-[28px_1fr_1fr_38px] items-center gap-2 transition-colors tabular-nums ${
+                        className={`px-1 py-2 rounded-2xl border grid grid-cols-[22px_1fr_1fr_36px] items-center gap-1 transition-colors tabular-nums ${
                           s.done
                             ? 'bg-[#22c55e]/12 border-[#22c55e]/45'
                             : 'nova-inset'
@@ -1106,50 +1128,60 @@ function App() {
                           S{idx + 1}
                         </span>
 
-                        <div className="flex items-center gap-1 justify-center">
+                        <div className="min-w-0 flex items-center gap-0.5 min-[375px]:gap-1 justify-center">
                           <button
-                            onClick={() => updateDraftSet(idx, 'weight', -2.5, true)}
-                            className="w-7 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                            onClick={() => updateDraftSet(idx, 'weight', -step, true)}
+                            aria-label={`Restar ${step} kg a serie ${idx + 1}`}
+                            className="w-6 min-[350px]:w-7 h-9 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
-                          <div className="relative flex items-center bg-black/40 border border-blue-400/35 rounded-lg px-1.5 h-8">
+                          <div className="relative flex min-w-0 items-center bg-black/40 border border-blue-400/35 rounded-lg px-0.5 h-9">
                             <input
                               type="number"
-                              step="0.5"
+                              step={step}
+                              aria-label={`Peso serie ${idx + 1}`}
+                              onKeyDown={e => {
+                                if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
+                                  e.preventDefault();
+                                  updateDraftSet(idx, 'weight', e.key === 'ArrowUp' ? step : -step, true);
+                                }
+                              }}
                               value={s.weight}
                               onChange={(e) => updateDraftSet(idx, 'weight', e.target.value, false)}
-                              className="w-10 text-center bg-transparent text-xs font-extrabold text-blue-200 focus:outline-none"
+                              className="min-w-0 w-11 text-center bg-transparent text-xs font-extrabold text-blue-200 focus:outline-none"
                             />
-                            <span className="text-[10px] font-bold text-blue-400/80 ml-0.5">kg</span>
+                            <span className="hidden min-[420px]:inline text-[10px] font-bold text-blue-400/80 ml-0.5">kg</span>
                           </div>
                           <button
-                            onClick={() => updateDraftSet(idx, 'weight', 2.5, true)}
-                            className="w-7 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                            onClick={() => updateDraftSet(idx, 'weight', step, true)}
+                            aria-label={`Sumar ${step} kg a serie ${idx + 1}`}
+                            className="w-6 min-[350px]:w-7 h-9 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
                           >
                             <Plus className="w-3 h-3" />
                           </button>
                         </div>
 
-                        <div className="flex items-center gap-1 justify-center">
+                        <div className="min-w-0 flex items-center gap-0.5 min-[375px]:gap-1 justify-center">
                           <button
                             onClick={() => updateDraftSet(idx, 'reps', -1, true)}
-                            className="w-7 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                            className="w-6 min-[350px]:w-7 h-9 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
-                          <div className="relative flex items-center bg-black/40 border border-sky-400/35 rounded-lg px-1.5 h-8">
+                          <div className="relative flex min-w-0 items-center bg-black/40 border border-sky-400/35 rounded-lg px-0.5 h-9">
                             <input
                               type="number"
+                              aria-label={`Repeticiones serie ${idx + 1}`}
                               value={s.reps}
                               onChange={(e) => updateDraftSet(idx, 'reps', e.target.value, false)}
-                              className="w-8 text-center bg-transparent text-xs font-extrabold text-sky-200 focus:outline-none"
+                              className="min-w-0 w-9 text-center bg-transparent text-xs font-extrabold text-sky-200 focus:outline-none"
                             />
-                            <span className="text-[10px] font-bold text-sky-400/80 ml-0.5">reps</span>
+                            <span className="hidden min-[420px]:inline text-[10px] font-bold text-sky-400/80 ml-0.5">reps</span>
                           </div>
                           <button
                             onClick={() => updateDraftSet(idx, 'reps', 1, true)}
-                            className="w-7 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
+                            className="w-6 min-[350px]:w-7 h-9 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
                           >
                             <Plus className="w-3 h-3" />
                           </button>
@@ -1185,11 +1217,14 @@ function App() {
                       Añadir serie
                     </button>
 
+                    {draftSets.length > activeExercise.defaultSets && !draftSets[draftSets.length - 1].done && (
+                      <button onClick={() => setDraftSets(prev => prev.slice(0, -1))} className="w-full text-xs text-slate-400 py-2">Quitar última serie extra</button>
+                    )}
                     <button
                       onClick={saveExerciseLog}
                       className="w-full py-3.5 mt-2 rounded-2xl nova-btn-primary font-extrabold text-sm active:scale-[0.98] transition-all"
                     >
-                      Guardar entrenamiento del ejercicio
+                      Guardar series marcadas ({completedSets}/{draftSets.length})
                     </button>
                   </div>
                 )}
@@ -1305,7 +1340,7 @@ function App() {
         {/* TOAST */}
         {toast && (
           <div
-            className={`fixed top-16 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full text-xs font-extrabold shadow-2xl backdrop-blur-xl border nova-fade-in ${
+            className={`fixed top-16 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 w-max max-w-[90vw] rounded-full text-xs font-extrabold shadow-2xl backdrop-blur-xl border ${
               toast.tone === 'amber'
                 ? 'bg-amber-950/85 text-amber-200 border-amber-400/40'
                 : 'bg-[#08152e]/90 text-blue-100 border-blue-400/45 shadow-blue-500/20'

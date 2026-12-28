@@ -7,7 +7,9 @@ export const ExerciseCard = memo(function ExerciseCard({
   idx,
   blk,
   lastW,
-  hasTodayLog,
+  complete,
+  entry,
+  onChange,
   onOpen,
   onToggleBlock
 }) {
@@ -15,12 +17,12 @@ export const ExerciseCard = memo(function ExerciseCard({
   return (
     <div
       className={`rounded-2xl transition-all duration-200 overflow-hidden ${
-        hasTodayLog ? 'nova-card-done' : 'nova-card hover:border-white/15'
+        complete ? 'nova-card-done' : 'nova-card hover:border-white/15'
       }`}
     >
       <div className="p-3.5 flex gap-3.5 items-center">
-        <button onClick={() => onOpen(ex)} className="shrink-0 relative group">
-          <div className={`transition-transform duration-200 group-active:scale-95 ${hasTodayLog ? 'rounded-2xl ring-2 ring-[#22c55e]/75' : ''}`}>
+        <button onClick={() => onOpen(ex)} className="w-20 h-20 shrink-0 relative group">
+          <div className={`w-full h-full transition-transform duration-200 group-active:scale-95 ${complete ? 'rounded-2xl ring-2 ring-[#22c55e]/75' : ''}`}>
             <ExerciseDiagram
               type={ex.diagram}
               exerciseId={ex.id}
@@ -29,7 +31,7 @@ export const ExerciseCard = memo(function ExerciseCard({
               mini
             />
           </div>
-          {hasTodayLog && (
+          {complete && (
             <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#22c55e] text-slate-950 flex items-center justify-center shadow-md shadow-green-500/50 border border-[#070b15]">
               <Check className="w-3 h-3" />
             </span>
@@ -46,7 +48,12 @@ export const ExerciseCard = memo(function ExerciseCard({
                 Rodilla
               </span>
             )}
-            {hasTodayLog && (
+            {entry && !complete && (
+              <span className="text-[10px] font-bold text-sky-200 bg-sky-400/15 px-2 py-0.5 rounded-md">
+                {entry.sets.length}/{entry.plannedSets} series
+              </span>
+            )}
+            {complete && (
               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#22c55e] text-slate-950 shadow-sm shadow-green-500/40 tracking-wide">
                 ✓ HECHO
               </span>
@@ -54,7 +61,7 @@ export const ExerciseCard = memo(function ExerciseCard({
           </div>
 
           <button onClick={() => onOpen(ex)} className="text-left block w-full">
-            <h3 className="text-[14px] font-extrabold leading-snug truncate text-white tracking-tight">
+            <h3 className="text-[14px] font-extrabold leading-snug line-clamp-2 text-white tracking-tight">
               {variant.name}
             </h3>
           </button>
@@ -62,32 +69,35 @@ export const ExerciseCard = memo(function ExerciseCard({
           <div className="flex items-center gap-2.5 mt-1.5 text-xs tabular-nums">
             <span className="text-slate-400 font-medium">{ex.setsRange}</span>
             <span className="w-1 h-1 rounded-full bg-slate-700" />
-            <span className={`font-extrabold ${hasTodayLog ? 'text-[#4ade80]' : 'text-blue-300'}`}>{lastW}</span>
+            <span className={`font-extrabold ${complete ? 'text-[#4ade80]' : 'text-blue-300'}`}>{lastW}</span>
           </div>
         </div>
       </div>
 
       <div
         className={`flex items-center border-t divide-x ${
-          hasTodayLog
+          complete
             ? 'border-[#22c55e]/25 divide-[#22c55e]/20 bg-[#042413]/45'
             : 'border-white/[0.06] divide-white/[0.06] bg-black/25'
         }`}
       >
-        <button
-          onClick={() => onToggleBlock(ex.id, blk)}
+        <button onClick={() => onChange(ex)} className="flex-1 py-3 text-xs font-bold text-slate-300 active:bg-white/5">
+          Cambiar / quitar
+        </button>
+        {ex.variantB && !entry && <button
+          onClick={() => onToggleBlock(ex)}
           className="flex-1 py-2.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white active:bg-white/5 transition-colors"
         >
           <ArrowLeftRight className="w-3.5 h-3.5 text-blue-400" />
-          Bloque {blk} → {blk === 'A' ? 'B' : 'A'}
-        </button>
+          {blk} → {blk === 'A' ? 'B' : 'A'}
+        </button>}
         <button
           onClick={() => onOpen(ex)}
           className={`flex-1 py-2.5 flex items-center justify-center gap-1.5 text-xs font-extrabold active:bg-white/5 transition-colors ${
-            hasTodayLog ? 'text-[#4ade80]' : 'text-blue-300 hover:text-blue-200'
+            complete ? 'text-[#4ade80]' : 'text-blue-300 hover:text-blue-200'
           }`}
         >
-          {hasTodayLog ? '✓ Ver / Editar' : 'Registrar series'}
+          {complete ? '✓ Ver / Editar' : entry ? 'Continuar' : 'Registrar'}
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>

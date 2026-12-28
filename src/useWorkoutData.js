@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { syncAction } from './sync.js';
+import { syncAction, uploadPayload } from './sync.js';
 
 const STORAGE_KEY = 'rutina_pro_ab_v1';
 const SYNC_ID_KEY = 'rutina_pro_sync_id_v1';
@@ -24,6 +24,7 @@ function readLocalData() {
   }
   return {
     logs: saved?.logs || {},
+    dayPlans: saved?.dayPlans || {},
     notes: saved?.notes || {},
     completedDays: saved?.completedDays || {},
     settings: { defaultRestSec: 90, soundEnabled: true, ...saved?.settings },
@@ -64,6 +65,7 @@ export function useWorkoutData() {
   const upload = useRef(null);
   const edited = useRef(false);
   const debounce = useRef(null);
+  const pending = useRef({});
 
   const persist = useCallback((next) => {
     latest.current = next;
@@ -80,6 +82,7 @@ export function useWorkoutData() {
     const current = latest.current;
     const changes = typeof patch === 'function' ? patch(current) : patch;
     edited.current = true;
+    pending.current = { ...pending.current, ...changes };
     persist({ ...current, ...changes, updatedAt: Date.now() });
     clearTimeout(debounce.current);
     if (!upload.current) return;
@@ -109,13 +112,15 @@ export function useWorkoutData() {
       }
 
       const doc = db.collection('routines').doc(syncId);
-      async function push() {
+      async function push(full = false) {
         clearTimeout(debounce.current);
-        const payload = latest.current;
+        const current = latest.current;
+        const payload = uploadPayload(current, pending.current, full);
         setSyncStatus('syncing');
         try {
           await doc.set(payload, { merge: true });
-          if (!closed && latest.current === payload) {
+          if (!closed && latest.current === current) {
+            pending.current = {};
             setSyncStatus('synced');
             setSyncError('');
           }
@@ -135,9 +140,11 @@ export function useWorkoutData() {
 
         if (action === 'download') {
           edited.current = false;
+          pending.current = {};
           clearTimeout(debounce.current);
           persist({
             logs: remote.logs || local.logs,
+            dayPlans: remote.dayPlans || local.dayPlans,
             notes: remote.notes || local.notes,
             completedDays: remote.completedDays || local.completedDays,
             settings: { ...local.settings, ...remote.settings },
@@ -145,7 +152,7 @@ export function useWorkoutData() {
           });
         } else if (action === 'upload') {
           if (!local.updatedAt) persist({ ...local, updatedAt: Date.now() });
-          push();
+          push(true);
           return;
         }
         setSyncStatus(snap.metadata.fromCache ? 'offline' : 'synced');
@@ -169,6 +176,7 @@ export function useWorkoutData() {
       // El código sigue siendo válido durante la sesión.
     }
     edited.current = false;
+    pending.current = {};
     persist({ ...latest.current, updatedAt: 0 });
     setSyncId(id);
   }

@@ -13,3 +13,13 @@ El código editable está en `src/`. La interfaz principal está en `App.jsx`, l
 Si quieres probar cambios en tu ordenador, instala Node.js y ejecuta `npm ci` la primera vez. Después de editar el código, ejecuta `npm test` y `npm run build` para actualizar la copia local.
 
 Para mantener el acceso a los datos locales, utiliza el mismo navegador y la misma dirección de la app. En Ajustes puedes exportar e importar el progreso en JSON.
+
+## Plan y registro por fecha
+
+En **Rutina**, usa **Cambiar / quitar** en la tarjeta o **Añadir ejercicio** para buscar por zona, nombre o material. Cada cambio se guarda para la fecha seleccionada. Quitar una tarjeta conserva las series, el volumen y las notas. Si ya hay series de una variante A/B en esa fecha, se mantiene esa variante al recuperar el ejercicio.
+
+El planificador de `src/planner.js` toma como objetivo la hipertrofia. Usa la [revisión del ACSM sobre volumen](https://pubmed.ncbi.nlm.nih.gov/41843416/) y la [revisión de Kassiano et al. sobre variación](https://pubmed.ncbi.nlm.nih.gov/35438660/) para orientar la selección. Mantiene los movimientos principales, alterna variantes de forma programada y filtra accesorios al alcanzar unas diez series directas por zona desde el lunes, sumando las ya registradas y las previstas para ese día. Excluye la activación previa y el cardio. El viernes prioriza el [curl sentado](https://pubmed.ncbi.nlm.nih.gov/33009197/) y, si aún faltan gemelos esa semana, la [elevación de pie](https://pubmed.ncbi.nlm.nih.gov/38156065/). La regla de selección, los grupos y el reparto semanal son aproximaciones de la app. Los estudios se realizaron en adultos sanos y no evalúan este plan concreto ni una lesión individual.
+
+Se mantienen la clave local y los identificadores de ejercicios. `dayPlans` guarda la lista ordenada de ejercicios y variantes por fecha al editar o registrar. En los registros nuevos `sets` contiene solo las series marcadas. `pending`, `plannedSets` y los índices permiten reabrir el borrador sin sumar las pendientes. Los registros antiguos se leen tal como se guardaron. La aplicación no puede deducir qué series antiguas quedaron marcadas por error.
+
+Los [créditos y licencias](assets/exercises/ATTRIBUTION.md) cubren las imágenes WebP por fases con licencia CC0 y los SVG originales. El mapa de recursos está en `src/media.js`.
