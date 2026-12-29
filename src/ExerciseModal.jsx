@@ -91,14 +91,13 @@ export function ExerciseModal({
 
           {modalTab === 'sets' && (
             <div className="space-y-3">
-              <div className="rounded-xl nova-inset p-2 space-y-2 tabular-nums">
-                <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-[11px]">
-                  <span className="text-blue-300 font-extrabold">Incremento (kg)</span>
-                  <span className="text-slate-400">
-                    Objetivo <strong className="text-slate-100">{exercise.setsRange}</strong>
-                  </span>
+              <div className="flex items-center justify-between gap-2 tabular-nums">
+                <div className="shrink-0 pl-1">
+                  <span className="block text-[10px] font-semibold text-slate-400">Objetivo</span>
+                  <strong className="block text-xs text-slate-100">{exercise.setsRange}</strong>
                 </div>
-                <div role="group" aria-label="Incremento de peso en kg" className="grid grid-cols-5 gap-1">
+                <div role="group" aria-label="Incremento de peso en kg"
+                  className="flex flex-1 max-w-[17rem] items-center rounded-xl bg-white/[0.04] px-1">
                   {WEIGHT_STEPS.map(value => (
                     <button
                       key={value}
@@ -106,13 +105,18 @@ export function ExerciseModal({
                       onClick={() => {
                         if (value !== step) onStepChange(value);
                       }}
-                      className={`h-10 rounded-lg text-sm font-extrabold transition-colors ${
-                        value === step ? 'nova-btn-primary' : 'bg-white/[0.07] text-slate-300 hover:bg-white/[0.12]'
-                      }`}
+                      className="group flex-1 py-1.5 rounded-lg text-xs font-bold focus-visible:outline-blue-400"
                     >
-                      ±{String(value).replace('.', ',')}
+                      <span className={`block rounded-lg leading-7 transition-colors ${
+                        value === step
+                          ? 'bg-blue-500/20 text-blue-200 ring-1 ring-inset ring-blue-400/40'
+                          : 'text-slate-400 group-hover:text-white group-active:bg-white/10'
+                      }`}>
+                        ±{String(value).replace('.', ',')}
+                      </span>
                     </button>
                   ))}
+                  <span className="px-1 text-[10px] font-semibold text-slate-400">kg</span>
                 </div>
               </div>
 
