@@ -1,21 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  AlertTriangle, Award, CalendarIcon, Check, CheckCircle2, ChevronLeft, ChevronRight,
-  Download, Dumbbell, Flame, HardDrive, Minus, Plus, RotateCcw, Settings, Sparkles,
-  TrendingUp, Upload, Volume2, VolumeX, XIcon
+  AlertTriangle, Award, CalendarIcon, CheckCircle2, ChevronLeft, ChevronRight,
+  Download, Dumbbell, Flame, HardDrive, Plus, Settings, Sparkles,
+  TrendingUp, Upload, Volume2, VolumeX
 } from './icons';
 import {
   MONTH_NAMES_ES, MONTH_SHORT_ES, formatHumanDate,
   getMonthWeeks, getWeekdayMonSun, parseDateKey, toDateKey
 } from './dates';
 import { DAY_NAMES, ROUTINE_DATA } from './routine';
-import { CATALOG, ZONES, choose, exercisesForDate, packPlan, weightStep, zones } from './planner';
+import { CATALOG, ZONES, exercisesForDate, packPlan, weightStep, withWeightStep, zones } from './planner';
 import { ExercisePicker, PlanInfo } from './ExercisePicker';
-import { draftFor, indexHistory, isComplete, maxWeight, previousEntry, recordSets, summarizeWorkout } from './history';
+import { indexHistory, isComplete, recordSets, summarizeWorkout } from './history';
 import { useWorkoutData } from './useWorkoutData';
 import { DayProgressRing, HistoryList, WeightProgressChart } from './Progress';
-import { ExerciseDiagram } from './ExerciseDiagram';
+import { ExerciseModal } from './ExerciseModal';
 import { ExerciseCard } from './ExerciseCard';
 import { RestTimer } from './RestTimer';
 
@@ -26,11 +26,6 @@ const NAV_ITEMS = [
   { id: 'settings', label: 'Ajustes', icon: Settings }
 ];
 const REST_PRESETS = [60, 90, 120, 180];
-const MODAL_TABS = [
-  { id: 'sets', label: 'Series' },
-  { id: 'cue', label: 'Técnica' },
-  { id: 'history', label: 'Historial' }
-];
 
 function App() {
   const [activeTab, setActiveTab] = useState('today');
@@ -49,8 +44,6 @@ function App() {
   const closeRestTimer = useCallback(() => setRestTimer(null), []);
 
   const [activeExercise, setActiveExercise] = useState(null);
-  const [modalTab, setModalTab] = useState('sets');
-  const [draftSets, setDraftSets] = useState([]);
   const [finishSummary, setFinishSummary] = useState(null);
   const [selectedProgressExId, setSelectedProgressExId] = useState('d1_e1');
   const [toast, setToast] = useState(null);
@@ -141,11 +134,11 @@ function App() {
     selectedDateKey, weekBlock, byDate, dayPlans[selectedDateKey], completedDays[selectedDateKey]
   ), [selectedDateKey, weekBlock, byDate, dayPlans, completedDays]);
 
-  function planPatch(list) {
+  const planPatch = useCallback(list => {
     return { dayPlans: { ...dayPlans, [selectedDateKey]: packPlan(list) } };
-  }
+  }, [dayPlans, selectedDateKey]);
 
-  function editPlan(replacing, next) {
+  const editPlan = useCallback((replacing, next) => {
     const list = [...exercises];
     if (replacing) {
       const index = list.findIndex(ex => ex.id === replacing.id);
@@ -157,39 +150,16 @@ function App() {
     saveChanges(planPatch(list));
     setPicker(null);
     showToast(next ? 'Plan actualizado solo para esta fecha' : 'Ejercicio quitado. Historial conservado.');
-  }
+  }, [exercises, planPatch, saveChanges, showToast]);
 
-  function getLastWeightForExercise(ex) {
-    const entry = selectedEntries?.get(ex.id) || previousEntry(logs[ex.id], selectedDateKey, ex.block);
-    return entry ? `${maxWeight(entry)} kg` : ex['variant' + ex.block].ref;
-  }
+  const openPicker = useCallback(replacing => setPicker({ replacing }), []);
 
-  function openExerciseModal(ex) {
-    setActiveExercise(ex);
-    setModalTab('sets');
-    setDraftSets(draftFor(ex, selectedEntries?.get(ex.id), previousEntry(logs[ex.id], selectedDateKey, ex.block)));
-  }
+  const startRest = useCallback(() => {
+    const duration = settings.defaultRestSec;
+    setRestTimer({ duration, endTime: Date.now() + duration * 1000 });
+  }, [settings.defaultRestSec]);
 
-  const toggleDraftSetDone = (index) => {
-    if (!draftSets[index].done) {
-      const duration = settings.defaultRestSec;
-      setRestTimer({ duration, endTime: Date.now() + duration * 1000 });
-    }
-    setDraftSets((prev) => prev.map((s, i) => i === index ? { ...s, done: !s.done } : s));
-  };
-
-  const updateDraftSet = (index, field, deltaOrVal, isDelta = false) => {
-    setDraftSets((prev) =>
-      prev.map((s, i) => {
-        if (i !== index) return s;
-        const nextVal = isDelta ? Math.max(0, Number(s[field]) + deltaOrVal) : Math.max(0, Number(deltaOrVal) || 0);
-        return { ...s, [field]: Number(nextVal.toFixed(2)) };
-      })
-    );
-  };
-
-  const saveExerciseLog = () => {
-    if (!activeExercise) return;
+  const saveExerciseLog = (draftSets) => {
     const recorded = recordSets(draftSets);
     if (!recorded) {
       showToast('Marca las series realizadas y revisa sus repeticiones', 'amber');
@@ -306,8 +276,17 @@ function App() {
 
   const currentDayInfo = DAY_NAMES.find((d) => d.id === selectedDay);
   const currentRoutine = ROUTINE_DATA[selectedDay];
-  const outsidePlan = [...(selectedEntries?.keys() || [])].filter(id => !exercises.some(ex => ex.id === id));
-  const doneInDayCount = exercises.filter(ex => isComplete(selectedEntries?.get(ex.id))).length;
+  const { outsidePlan, doneInDayCount } = useMemo(() => {
+    let entriesInPlan = 0;
+    let doneInDayCount = 0;
+    for (const ex of exercises) {
+      const entry = selectedEntries?.get(ex.id);
+      if (!entry) continue;
+      entriesInPlan++;
+      if (isComplete(entry)) doneInDayCount++;
+    }
+    return { outsidePlan: entriesInPlan < (selectedEntries?.size || 0), doneInDayCount };
+  }, [exercises, selectedEntries]);
 
   return (
     <div className="min-h-screen nova-bg text-slate-100 font-sans selection:bg-blue-500/35 pb-28">
@@ -556,16 +535,15 @@ function App() {
                         key={ex.id}
                         ex={ex}
                         idx={idx}
-                        blk={ex.block}
-                        lastW={getLastWeightForExercise(ex)}
-                        complete={isComplete(selectedEntries?.get(ex.id))}
+                        date={selectedDateKey}
+                        history={logs[ex.id]}
                         entry={selectedEntries?.get(ex.id)}
-                        onOpen={openExerciseModal}
-                        onChange={replacing => setPicker({ replacing })}
-                        onToggleBlock={item => editPlan(item, choose(item, item.block === 'A' ? 'B' : 'A'))}
+                        onOpen={setActiveExercise}
+                        onChange={openPicker}
+                        onEditPlan={editPlan}
                       />
                     ))}
-                    {outsidePlan.length > 0 && (
+                    {outsidePlan && (
                       <p className="text-xs text-slate-400 leading-relaxed">
                         Hay series guardadas fuera del plan que siguen contando en el resumen. Puedes recuperar el ejercicio desde «Añadir ejercicio».
                       </p>
@@ -1032,267 +1010,23 @@ function App() {
             entries={selectedEntries} onClose={() => setPicker(null)} onChange={ex => editPlan(picker.replacing, ex)} />
         )}
 
-        {/* MODAL EJERCICIO */}
-        {activeExercise && (() => {
-          const activeBlock = activeExercise.block;
-          const step = weightStep(activeExercise);
-          const completedSets = draftSets.filter(s => s.done).length;
-          const activeVariantName = activeBlock === 'A' ? activeExercise.variantA.name : activeExercise.variantB.name;
-          return (
-          <div
-            onClick={() => setActiveExercise(null)}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center"
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg max-h-[92vh] nova-sheet border-t sm:border rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden"
-            >
-              <div className="pt-2.5 sm:hidden flex justify-center">
-                <span className="w-10 h-1 rounded-full bg-white/20" />
-              </div>
-              <div className="px-4 py-3.5 border-b border-white/10 flex items-start justify-between gap-3">
-                <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-300">
-                    Bloque {activeBlock} · {activeExercise.muscle}
-                  </span>
-                  <h2 className="text-base font-extrabold leading-snug mt-0.5 text-white">
-                    {activeVariantName}
-                  </h2>
-                </div>
-                <button
-                  onClick={() => setActiveExercise(null)}
-                  className="p-2 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 text-slate-300 shrink-0 transition-colors"
-                >
-                  <XIcon className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div
-                className={`flex-1 overflow-y-auto p-4 space-y-4 ${
-                  restTimer ? 'pb-24' : ''
-                }`}
-              >
-                <ExerciseDiagram
-                  type={activeExercise.diagram}
-                  exerciseId={activeExercise.id}
-                  variant={activeBlock}
-                  label={activeVariantName}
-                />
-
-                <div className="grid grid-cols-3 gap-1 nova-inset p-1 rounded-xl">
-                  {MODAL_TABS.map((t) => (
-                    <button
-                      key={t.id}
-                      onClick={() => setModalTab(t.id)}
-                      className={`py-2 rounded-lg text-xs font-extrabold transition-all ${
-                        modalTab === t.id ? 'nova-btn-primary' : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-
-                {modalTab === 'sets' && (
-                  <div className="space-y-3">
-                    <div className="rounded-xl nova-inset px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
-                      <span className="text-slate-400">
-                        Objetivo <strong className="text-slate-100">{activeExercise.setsRange}</strong>
-                      </span>
-                      <span className="text-blue-300 font-extrabold">
-                        Ajuste ±{step} kg
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-[22px_1fr_1fr_36px] gap-1 px-1 text-[10px] font-extrabold uppercase tracking-wider">
-                      <span className="text-slate-500 text-center">#</span>
-                      <span className="text-blue-300 flex items-center justify-center gap-1">
-                        <Dumbbell className="w-3 h-3" /> PESO (kg)
-                      </span>
-                      <span className="text-sky-300 flex items-center justify-center gap-1">
-                        <RotateCcw className="w-3 h-3" /> REPS
-                      </span>
-                      <span className="text-slate-500 text-center">OK</span>
-                    </div>
-
-                    {draftSets.map((s, idx) => (
-                      <div
-                        key={idx}
-                        className={`px-1 py-2 rounded-2xl border grid grid-cols-[22px_1fr_1fr_36px] items-center gap-1 transition-colors tabular-nums ${
-                          s.done
-                            ? 'bg-[#22c55e]/12 border-[#22c55e]/45'
-                            : 'nova-inset'
-                        }`}
-                      >
-                        <span className={`text-xs font-extrabold text-center ${s.done ? 'text-[#4ade80]' : 'text-slate-400'}`}>
-                          S{idx + 1}
-                        </span>
-
-                        <div className="min-w-0 flex items-center gap-0.5 min-[375px]:gap-1 justify-center">
-                          <button
-                            onClick={() => updateDraftSet(idx, 'weight', -step, true)}
-                            aria-label={`Restar ${step} kg a serie ${idx + 1}`}
-                            className="w-6 min-[350px]:w-7 h-9 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
-                          >
-                            <Minus className="w-3 h-3" />
-                          </button>
-                          <div className="relative flex min-w-0 items-center bg-black/40 border border-blue-400/35 rounded-lg px-0.5 h-9">
-                            <input
-                              type="number"
-                              step={step}
-                              aria-label={`Peso serie ${idx + 1}`}
-                              onKeyDown={e => {
-                                if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
-                                  e.preventDefault();
-                                  updateDraftSet(idx, 'weight', e.key === 'ArrowUp' ? step : -step, true);
-                                }
-                              }}
-                              value={s.weight}
-                              onChange={(e) => updateDraftSet(idx, 'weight', e.target.value, false)}
-                              className="min-w-0 w-11 text-center bg-transparent text-xs font-extrabold text-blue-200 focus:outline-none"
-                            />
-                            <span className="hidden min-[420px]:inline text-[10px] font-bold text-blue-400/80 ml-0.5">kg</span>
-                          </div>
-                          <button
-                            onClick={() => updateDraftSet(idx, 'weight', step, true)}
-                            aria-label={`Sumar ${step} kg a serie ${idx + 1}`}
-                            className="w-6 min-[350px]:w-7 h-9 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
-                          >
-                            <Plus className="w-3 h-3" />
-                          </button>
-                        </div>
-
-                        <div className="min-w-0 flex items-center gap-0.5 min-[375px]:gap-1 justify-center">
-                          <button
-                            onClick={() => updateDraftSet(idx, 'reps', -1, true)}
-                            className="w-6 min-[350px]:w-7 h-9 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
-                          >
-                            <Minus className="w-3 h-3" />
-                          </button>
-                          <div className="relative flex min-w-0 items-center bg-black/40 border border-sky-400/35 rounded-lg px-0.5 h-9">
-                            <input
-                              type="number"
-                              aria-label={`Repeticiones serie ${idx + 1}`}
-                              value={s.reps}
-                              onChange={(e) => updateDraftSet(idx, 'reps', e.target.value, false)}
-                              className="min-w-0 w-9 text-center bg-transparent text-xs font-extrabold text-sky-200 focus:outline-none"
-                            />
-                            <span className="hidden min-[420px]:inline text-[10px] font-bold text-sky-400/80 ml-0.5">reps</span>
-                          </div>
-                          <button
-                            onClick={() => updateDraftSet(idx, 'reps', 1, true)}
-                            className="w-6 min-[350px]:w-7 h-9 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-slate-200 flex items-center justify-center active:scale-95 shrink-0"
-                          >
-                            <Plus className="w-3 h-3" />
-                          </button>
-                        </div>
-
-                        <button
-                          aria-label={`Completar serie ${idx + 1}`}
-                          aria-pressed={s.done}
-                          onClick={() => toggleDraftSetDone(idx)}
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all active:scale-95 ${
-                            s.done
-                              ? 'bg-[#22c55e] text-slate-950 shadow-md shadow-green-500/40'
-                              : 'bg-white/[0.07] text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          <Check className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ))}
-
-                    <button
-                      onClick={() =>
-                        setDraftSets((prev) => [
-                          ...prev,
-                          prev[prev.length - 1]
-                            ? { ...prev[prev.length - 1], done: false }
-                            : { weight: 10, reps: 10, done: false }
-                        ])
-                      }
-                      className="w-full py-2.5 rounded-xl nova-inset border-dashed border-white/15 hover:border-white/25 text-xs font-bold text-slate-300 flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Añadir serie
-                    </button>
-
-                    {draftSets.length > activeExercise.defaultSets && !draftSets[draftSets.length - 1].done && (
-                      <button onClick={() => setDraftSets(prev => prev.slice(0, -1))} className="w-full text-xs text-slate-400 py-2">Quitar última serie extra</button>
-                    )}
-                    <button
-                      onClick={saveExerciseLog}
-                      className="w-full py-3.5 mt-2 rounded-2xl nova-btn-primary font-extrabold text-sm active:scale-[0.98] transition-all"
-                    >
-                      Guardar series marcadas ({completedSets}/{draftSets.length})
-                    </button>
-                  </div>
-                )}
-
-                {modalTab === 'cue' && (
-                  <div className="space-y-3">
-                    {activeExercise.kneeNote && (
-                      <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-400/30">
-                        <p className="text-[11px] font-bold uppercase text-amber-300 flex items-center gap-1.5 mb-1">
-                          <AlertTriangle className="w-3.5 h-3.5" />
-                          Ajuste rodilla derecha
-                        </p>
-                        <p className="text-xs text-amber-100 leading-relaxed">{activeExercise.kneeNote}</p>
-                      </div>
-                    )}
-
-                    <div className="rounded-2xl nova-inset p-3.5 space-y-2.5 text-xs leading-relaxed">
-                      <div>
-                        <span className="font-bold text-blue-300">Clave técnica: </span>
-                        <span className="text-slate-200">{activeExercise.cue}</span>
-                      </div>
-                      <div>
-                        <span className="font-bold text-slate-100">Preparación: </span>
-                        <span className="text-slate-400">{activeExercise.prep}</span>
-                      </div>
-                      <div>
-                        <span className="font-bold text-slate-100">Ejecución: </span>
-                        <span className="text-slate-400">{activeExercise.exec}</span>
-                      </div>
-                      <div>
-                        <span className="font-bold text-amber-300">Error común: </span>
-                        <span className="text-slate-400">{activeExercise.mistake}</span>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                        Notas personales (auto-guardado)
-                      </label>
-                      <textarea
-                        rows={3}
-                        value={notes[activeExercise.id] || ''}
-                        onChange={(e) =>
-                          saveChanges({ notes: { ...notes, [activeExercise.id]: e.target.value } })
-                        }
-                        placeholder="Ej: Asiento altura 4, agarre neutro, pies altos..."
-                        className="w-full rounded-xl nova-inset p-3 text-xs text-slate-200 focus:outline-none focus:border-blue-400"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {modalTab === 'history' && (
-                  <div className="space-y-3">
-                    <WeightProgressChart history={logs[activeExercise.id]} />
-                    <HistoryList
-                      entries={logs[activeExercise.id]}
-                      exId={activeExercise.id}
-                      onDelete={deleteHistoryEntry}
-                      emptyText="Aún no hay series guardadas en este ejercicio."
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-          );
-        })()}
+        {activeExercise && (
+          <ExerciseModal
+            exercise={activeExercise}
+            entry={selectedEntries?.get(activeExercise.id)}
+            history={logs[activeExercise.id]}
+            date={selectedDateKey}
+            step={weightStep(activeExercise, settings)}
+            note={notes[activeExercise.id]}
+            restTimer={restTimer}
+            onStepChange={step => saveChanges({ settings: withWeightStep(settings, activeExercise, step) })}
+            onNoteChange={note => saveChanges({ notes: { ...notes, [activeExercise.id]: note } })}
+            onRest={startRest}
+            onSave={saveExerciseLog}
+            onDelete={deleteHistoryEntry}
+            onClose={() => setActiveExercise(null)}
+          />
+        )}
 
         {/* RESUMEN FINAL */}
         {finishSummary && (

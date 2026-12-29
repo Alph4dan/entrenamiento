@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
-import { CATALOG, OPTIONS, exercisesForDate, packPlan, searchOptions, suggestExercises, weightStep, zones } from '../src/planner.js';
+import {
+  CATALOG, OPTIONS, WEIGHT_STEPS, exercisesForDate, packPlan, searchOptions,
+  suggestExercises, weightStep, withWeightStep, zones
+} from '../src/planner.js';
 import { draftFor, indexHistory, isComplete, previousEntry, recordSets, summarizeWorkout } from '../src/history.js';
 import { syncAction, uploadPayload } from '../src/sync.js';
 import { MEDIA } from '../src/media.js';
@@ -91,7 +94,7 @@ test('Se priorizan el curl sentado y los gemelos de pie si no hubo trabajo previ
   assert.deepEqual(packPlan(exercisesForDate(friday, 'B', byDate, packPlan(first))), packPlan(first));
 });
 
-test('La búsqueda filtra por zona, material y nombre sin tildes. Pecho y cargas finas avanzan de 1 en 1', () => {
+test('La búsqueda filtra por zona, material y nombre sin tildes. Pecho y cargas finas empiezan con 1 kg', () => {
   assert.ok(searchOptions('maquina', 'Pecho').length > 1);
   assert.ok(searchOptions('biceps', 'Bíceps').length > 1);
   assert.equal(searchOptions('pecho', 'Gemelos').length, 0);
@@ -101,6 +104,45 @@ test('La búsqueda filtra por zona, material y nombre sin tildes. Pecho y cargas
     assert.ok(searchOptions('', zone).every(ex => weightStep(ex) === 1));
   }
   assert.equal(weightStep(OPTIONS.find(ex => ex.id === 'd3_e2')), 2.5);
+});
+
+test('Las cinco opciones de incremento se guardan por ejercicio y variante en todo el catálogo', () => {
+  assert.deepEqual(WEIGHT_STEPS, [0.5, 1, 2.5, 5, 10]);
+  const initial = { soundEnabled: false, defaultRestSec: 60 };
+  let settings = initial;
+  for (const ex of OPTIONS) {
+    for (const step of WEIGHT_STEPS) {
+      assert.equal(weightStep(ex, withWeightStep(settings, ex, step)), step);
+    }
+    settings = withWeightStep(settings, ex, ex.block === 'A' ? 0.5 : 10);
+  }
+  const restored = JSON.parse(JSON.stringify(settings));
+  assert.equal(Object.keys(restored.weightSteps).length, OPTIONS.length);
+  for (const ex of OPTIONS) {
+    assert.equal(weightStep(ex, restored), ex.block === 'A' ? 0.5 : 10);
+  }
+  assert.equal(restored.soundEnabled, false);
+  assert.equal(restored.defaultRestSec, 60);
+  assert.equal(initial.weightSteps, undefined);
+});
+
+test('Los ajustes antiguos o no válidos conservan el incremento original de la máquina', () => {
+  for (const ex of OPTIONS) {
+    assert.equal(weightStep(ex, {}), weightStep(ex));
+    for (const invalid of [null, 0, -1, 3, '5']) {
+      assert.equal(weightStep(ex, withWeightStep({}, ex, invalid)), weightStep(ex));
+    }
+  }
+});
+
+test('El incremento elegido sin registrar series se sincroniza también al reconectar', () => {
+  const settings = withWeightStep({}, press, 5);
+  const local = { settings, logs: {}, updatedAt: 12 };
+  assert.equal(syncAction(local, null, false, false), 'upload');
+  assert.equal(syncAction(local, null, true, false), 'none');
+  assert.deepEqual(uploadPayload(local, {}, true), { settings, updatedAt: 12 });
+  assert.deepEqual(uploadPayload({ ...local, logs: { press: [] } }, { settings }, false),
+    { settings, updatedAt: 12 });
 });
 
 test('Cada recurso CC0 del catálogo está en el paquete local', () => {

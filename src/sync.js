@@ -4,7 +4,8 @@ function hasSavedData(state) {
     Object.values(state.logs || {}).some((arr) => Array.isArray(arr) && arr.length > 0) ||
     Object.values(state.notes || {}).some((v) => Boolean(v)) ||
     Object.keys(state.completedDays || {}).length > 0 ||
-    Object.keys(state.dayPlans || {}).length > 0
+    Object.keys(state.dayPlans || {}).length > 0 ||
+    Object.keys(state.settings?.weightSteps || {}).length > 0
   );
 }
 

@@ -1,19 +1,25 @@
 import React, { memo } from 'react';
 import { ArrowLeftRight, Check, ChevronRight } from './icons';
 import { ExerciseDiagram } from './ExerciseDiagram';
+import { isComplete, maxWeight, previousEntry } from './history';
+import { choose } from './planner';
 
 export const ExerciseCard = memo(function ExerciseCard({
   ex,
   idx,
-  blk,
-  lastW,
-  complete,
+  date,
+  history,
   entry,
   onChange,
   onOpen,
-  onToggleBlock
+  onEditPlan
 }) {
+  const { block: blk } = ex;
   const variant = blk === 'A' ? ex.variantA : ex.variantB;
+  const complete = isComplete(entry);
+  const last = entry || previousEntry(history, date, blk);
+  const lastW = last ? `${maxWeight(last)} kg` : variant.ref;
+  const otherBlock = blk === 'A' ? 'B' : 'A';
   return (
     <div
       className={`rounded-2xl transition-all duration-200 overflow-hidden ${
@@ -85,11 +91,11 @@ export const ExerciseCard = memo(function ExerciseCard({
           Cambiar / quitar
         </button>
         {ex.variantB && !entry && <button
-          onClick={() => onToggleBlock(ex)}
+          onClick={() => onEditPlan(ex, choose(ex, otherBlock))}
           className="flex-1 py-2.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white active:bg-white/5 transition-colors"
         >
           <ArrowLeftRight className="w-3.5 h-3.5 text-blue-400" />
-          {blk} → {blk === 'A' ? 'B' : 'A'}
+          {blk} → {otherBlock}
         </button>}
         <button
           onClick={() => onOpen(ex)}

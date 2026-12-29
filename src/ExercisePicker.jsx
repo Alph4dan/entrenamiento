@@ -14,12 +14,17 @@ export function ExercisePicker({ date, replacing, exercises, entries, onClose, o
     return () => node.close();
   }, []);
 
-  const available = searchOptions(query, zone).filter(ex => {
+  const inPlan = new Set(exercises.map(ex => ex.id));
+  const byZone = new Map();
+  for (const ex of searchOptions(query, zone)) {
     const savedBlock = entries?.get(ex.id)?.variant;
-    if (savedBlock && savedBlock !== ex.block) return false;
-    if (ex.id === replacing?.id) return ex.block !== replacing.block;
-    return !exercises.some(current => current.id === ex.id);
-  });
+    if (savedBlock && savedBlock !== ex.block) continue;
+    const alternateBlock = ex.id === replacing?.id && ex.block !== replacing.block;
+    if (inPlan.has(ex.id) && !alternateBlock) continue;
+    const group = zone || zones(ex, ex.block)[0];
+    if (!byZone.has(group)) byZone.set(group, []);
+    byZone.get(group).push(ex);
+  }
   const ActionIcon = replacing ? ArrowLeftRight : Plus;
   return (
     <dialog ref={dialog} onCancel={onClose} aria-label="Catálogo de ejercicios"
@@ -56,10 +61,10 @@ export function ExercisePicker({ date, replacing, exercises, entries, onClose, o
           </div>
         </div>
         <div key={zone + query} className="overflow-y-auto overscroll-contain px-4 pb-4">
-          {!available.length && <p className="py-6 text-sm text-slate-400">Sin alternativas disponibles. Prueba otra zona o cambia la búsqueda.</p>}
+          {!byZone.size && <p className="py-6 text-sm text-slate-400">Sin alternativas disponibles. Prueba otra zona o cambia la búsqueda.</p>}
           {ZONES.map(group => {
-            const rows = available.filter(ex => (zone || zones(ex, ex.block)[0]) === group);
-            if (!rows.length) return null;
+            const rows = byZone.get(group);
+            if (!rows) return null;
             return (
               <section key={group}>
                 <h3 className="pt-4 pb-1 text-[11px] uppercase tracking-wider font-extrabold text-blue-300">{group}</h3>

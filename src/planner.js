@@ -46,9 +46,23 @@ export function zones(ex, block) {
   return [zoneByDiagram[ex.diagram]];
 }
 
-export function weightStep(ex) {
-  return ['leg_press_high', 'hack_squat', 'hip_thrust', 'calf_press', 'calf_seated',
-    'lat_pulldown', 'tbar_row', 'seated_row', 'shrugs'].includes(ex.diagram) ? 2.5 : 1;
+export const WEIGHT_STEPS = [0.5, 1, 2.5, 5, 10];
+const largeStepDiagrams = new Set(['leg_press_high', 'hack_squat', 'hip_thrust', 'calf_press',
+  'calf_seated', 'lat_pulldown', 'tbar_row', 'seated_row', 'shrugs']);
+
+// Las variantes de un mismo ejercicio pueden usar máquinas distintas.
+function stepKey(ex) {
+  return `${ex.id}_${ex.block || 'A'}`;
+}
+
+export function weightStep(ex, settings) {
+  const saved = settings?.weightSteps?.[stepKey(ex)];
+  if (WEIGHT_STEPS.includes(saved)) return saved;
+  return largeStepDiagrams.has(ex.diagram) ? 2.5 : 1;
+}
+
+export function withWeightStep(settings, ex, step) {
+  return { ...settings, weightSteps: { ...settings.weightSteps, [stepKey(ex)]: step } };
 }
 
 // Técnica específica cuando la variante cambia de máquina o de patrón.
@@ -96,19 +110,24 @@ export function choose(ex, block) {
 }
 
 export const OPTIONS = CATALOG.flatMap(ex => ex.variantB ? [choose(ex, 'A'), choose(ex, 'B')] : [choose(ex, 'A')]);
-export const ZONES = [...new Set(OPTIONS.flatMap(ex => zones(ex, ex.block)))];
 
 function normalize(value) {
   return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
+// El catálogo es estático. Solo cambia el texto de la consulta al teclear.
+const searchIndex = OPTIONS.map(ex => {
+  const groups = zones(ex, ex.block);
+  const text = normalize([ex['variant' + ex.block].name, ex.muscle, ...groups].join(' '));
+  return { ex, groups, text };
+});
+export const ZONES = [...new Set(searchIndex.flatMap(item => item.groups))];
+
 export function searchOptions(query, zone) {
   const words = normalize(query).trim().split(/\s+/);
-  return OPTIONS.filter(ex => {
-    const groups = zones(ex, ex.block);
-    const text = normalize([ex['variant' + ex.block].name, ex.muscle, ...groups].join(' '));
-    return (!zone || groups.includes(zone)) && words.every(word => text.includes(word));
-  });
+  return searchIndex
+    .filter(({ groups, text }) => (!zone || groups.includes(zone)) && words.every(word => text.includes(word)))
+    .map(item => item.ex);
 }
 
 // El umbral es orientativo. Se conservan las prioridades del día y se
