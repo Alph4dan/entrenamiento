@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { AlertTriangle, Dumbbell, Plus, RotateCcw, XIcon } from './icons';
 import { ExerciseDiagram } from './ExerciseDiagram';
-import { HistoryList, WeightProgressChart } from './Progress';
+import { HistoryList } from './Progress';
+import { ProgressChart } from './ProgressChart';
 import { SetRow } from './SetRow';
 import { draftFor, previousEntry } from './history';
 import { WEIGHT_STEPS } from './planner';
@@ -203,11 +204,14 @@ export function ExerciseModal({
 
           {modalTab === 'history' && (
             <div className="space-y-3">
-              <WeightProgressChart history={history} />
+              <ProgressChart exercise={exercise} preferredBlock={block} history={history} />
               <HistoryList
                 entries={history}
                 exId={exercise.id}
-                onDelete={onDelete}
+                onDelete={(id, removed) => {
+                  onDelete(id, removed);
+                  if (removed === entry) onClose();
+                }}
                 emptyText="Aún no hay series guardadas en este ejercicio."
               />
             </div>

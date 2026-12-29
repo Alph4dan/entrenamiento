@@ -14,11 +14,17 @@ Si quieres probar cambios en tu ordenador, instala Node.js y ejecuta `npm ci` la
 
 Para mantener el acceso a los datos locales, utiliza el mismo navegador y la misma dirección de la app. En Ajustes puedes exportar e importar el progreso en JSON.
 
+La app valida la copia completa antes de restaurarla. Una copia parcial sustituye las secciones de entrenamiento que contiene y conserva las demás. Los ajustes se combinan con los actuales. La restauración y el restablecimiento también se sincronizan con los dispositivos que comparten tu código.
+
 ## Plan y registro por fecha
 
 En **Registrar → Series**, elige un **incremento** de 0,5, 1, 2,5, 5 o 10 kg. Los botones − y + y las flechas del teclado aplican ese salto al peso actual de cada serie. Cambiar el incremento conserva los pesos introducidos. La app recuerda la elección al instante por ejercicio y variante A/B, incluso si cierras sin guardar series. La preferencia se incluye en los ajustes sincronizados y en las copias JSON.
 
 En **Rutina**, usa **Cambiar / quitar** en la tarjeta o **Añadir ejercicio** para buscar por zona, nombre o material. Cada cambio se guarda para la fecha seleccionada. Quitar una tarjeta conserva las series, el volumen y las notas. Si ya hay series de una variante A/B en esa fecha, se mantiene esa variante al recuperar el ejercicio.
+
+En **Progreso** y en **Historial** puedes comparar el peso máximo, el volumen (suma de peso × repeticiones) y las repeticiones totales de las series realizadas. El gráfico separa las variantes A y B y agrupa los registros sin bloque por separado. Muestra el récord histórico de cada métrica y el cambio respecto a la sesión anterior de esa variante. En cardio y en la plancha del bloque A muestra la duración registrada.
+
+Toca o desliza sobre la gráfica para elegir una sesión. Las flechas permiten recorrer todo el historial, con hasta diez sesiones en pantalla. Pulsa la fecha para ver cada serie. El resumen diario sigue usando los registros antiguos sin variante como referencia para ambos bloques.
 
 El planificador de `src/planner.js` toma como objetivo la hipertrofia. Usa la [revisión del ACSM sobre volumen](https://pubmed.ncbi.nlm.nih.gov/41843416/) y la [revisión de Kassiano et al. sobre variación](https://pubmed.ncbi.nlm.nih.gov/35438660/) para orientar la selección. Mantiene los movimientos principales, alterna variantes de forma programada y filtra accesorios al alcanzar unas diez series directas por zona desde el lunes, sumando las ya registradas y las previstas para ese día. Excluye la activación previa y el cardio. El viernes prioriza el [curl sentado](https://pubmed.ncbi.nlm.nih.gov/33009197/) y, si aún faltan gemelos esa semana, la [elevación de pie](https://pubmed.ncbi.nlm.nih.gov/38156065/). La regla de selección, los grupos y el reparto semanal son aproximaciones de la app. Los estudios se realizaron en adultos sanos y no evalúan este plan concreto ni una lesión individual.
 

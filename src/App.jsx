@@ -6,15 +6,17 @@ import {
   TrendingUp, Upload, Volume2, VolumeX
 } from './icons';
 import {
-  MONTH_NAMES_ES, MONTH_SHORT_ES, formatHumanDate,
+  MONTH_NAMES_ES, MONTH_SHORT_ES, formatHumanDate, getEntryDateKey,
   getMonthWeeks, getWeekdayMonSun, parseDateKey, toDateKey
 } from './dates';
 import { DAY_NAMES, ROUTINE_DATA } from './routine';
-import { CATALOG, ZONES, exercisesForDate, packPlan, weightStep, withWeightStep, zones } from './planner';
+import { CATALOG, exercisesForDate, packPlan, weightStep, withWeightStep } from './planner';
 import { ExercisePicker, PlanInfo } from './ExercisePicker';
-import { indexHistory, isComplete, recordSets, summarizeWorkout } from './history';
+import { historyPatch, indexHistory, isComplete, recordSets, summarizeWorkout } from './history';
 import { useWorkoutData } from './useWorkoutData';
-import { DayProgressRing, HistoryList, WeightProgressChart } from './Progress';
+import { backupPatch } from './backup';
+import { DayProgressRing, HistoryList } from './Progress';
+import { ProgressChart } from './ProgressChart';
 import { ExerciseModal } from './ExerciseModal';
 import { ExerciseCard } from './ExerciseCard';
 import { RestTimer } from './RestTimer';
@@ -45,7 +47,11 @@ function App() {
 
   const [activeExercise, setActiveExercise] = useState(null);
   const [finishSummary, setFinishSummary] = useState(null);
-  const [selectedProgressExId, setSelectedProgressExId] = useState('d1_e1');
+  const [progressId, setProgressId] = useState(null);
+  const progressExercise = useMemo(() => CATALOG.find(ex =>
+    progressId ? ex.id === progressId : logs[ex.id]?.length
+  ) || CATALOG[0], [progressId, logs]);
+  const selectedProgressExId = progressExercise.id;
   const [toast, setToast] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -179,26 +185,20 @@ function App() {
     const updated = original
       ? existing.map(item => item === original ? { ...item, ...entry, id: item.id || entry.id } : item)
       : [...existing, entry];
-    const nextLogs = { ...logs, [activeExercise.id]: updated };
-    const summary = completedDays[selectedDateKey];
     saveChanges({
       ...planPatch(exercises),
-      logs: nextLogs,
-      ...(summary && { completedDays: { ...completedDays, [selectedDateKey]: {
-        ...summary, ...summarizeWorkout(CATALOG, nextLogs, selectedDateKey)
-      } } })
+      ...historyPatch(CATALOG, logs, completedDays, activeExercise.id, updated, selectedDateKey)
     });
     showToast(`${entry.sets.length}/${entry.plannedSets} series · ${formatHumanDate(selectedDateKey)}`);
     setActiveExercise(null);
   };
 
   const deleteHistoryEntry = useCallback(
-    (exId, entryId) => {
-      saveChanges(({ logs }) => {
-        const next = { ...logs };
-        next[exId] = (logs[exId] || []).filter((e) => e.id !== entryId);
-        if (!next[exId].length) delete next[exId];
-        return { logs: next };
+    (exId, entry) => {
+      saveChanges(({ logs, completedDays }) => {
+        // Las copias antiguas pueden contener identificadores ausentes o repetidos.
+        const remaining = logs[exId].filter(item => item !== entry);
+        return historyPatch(CATALOG, logs, completedDays, exId, remaining, getEntryDateKey(entry));
       });
       showToast('Registro eliminado', 'amber');
     },
@@ -250,25 +250,23 @@ function App() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
-        saveChanges((current) => ({
-          logs: parsed.logs || current.logs,
-          notes: parsed.notes || current.notes,
-          dayPlans: parsed.dayPlans || current.dayPlans,
-          completedDays: parsed.completedDays || current.completedDays,
-          settings: { ...current.settings, ...parsed.settings }
-        }));
+        saveChanges(current => {
+          const patch = backupPatch(parsed, current.settings);
+          if (!patch) throw new Error('invalid');
+          return patch;
+        }, { replace: true });
         showToast('Copia restaurada con éxito', 'emerald');
       } catch (err) {
-        showToast('Archivo JSON inválido', 'amber');
+        showToast('Copia no válida. Se conservan tus datos.', 'amber');
       }
     };
+    reader.onerror = () => showToast('No se pudo leer la copia', 'amber');
     reader.readAsText(file);
     e.target.value = '';
   };
 
   const resetAllData = () => {
-    saveChanges({ logs: {}, notes: {}, completedDays: {}, dayPlans: {} });
+    saveChanges({ logs: {}, notes: {}, completedDays: {}, dayPlans: {} }, { replace: true });
     setActiveExercise(null);
     setConfirmReset(false);
     showToast('Datos restablecidos a referencias iniciales', 'amber');
@@ -423,9 +421,7 @@ function App() {
                   return (
                     <button
                       key={slot.key}
-                      onClick={() => {
-                        setSelectedDateKey(slot.key);
-                                          }}
+                      onClick={() => setSelectedDateKey(slot.key)}
                       className={`flex-1 min-w-[44px] py-2 rounded-2xl flex flex-col items-center justify-center transition-all active:scale-95 border tabular-nums ${
                         active
                           ? 'bg-gradient-to-b from-blue-500/30 to-blue-600/10 border-blue-400 text-blue-200 shadow-[0_6px_18px_-6px_rgba(59,130,246,0.55),inset_0_1px_0_rgba(255,255,255,0.2)]'
@@ -739,35 +735,13 @@ function App() {
                 </div>
               </div>
 
-              <div className="rounded-2xl nova-card p-3.5">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                  Selecciona ejercicio para ver evolución
-                </label>
-                <select
-                  value={selectedProgressExId}
-                  onChange={(e) => setSelectedProgressExId(e.target.value)}
-                  className="w-full rounded-xl nova-inset px-3 py-2.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-blue-400"
-                >
-                  {ZONES.map(zone => {
-                    const options = CATALOG.filter(ex => zones(ex, 'A')[0] === zone);
-                    return options.length > 0 && (
-                      <optgroup key={zone} label={zone} className="bg-[#070b15]">
-                        {options.map(ex => (
-                          <option key={ex.id} value={ex.id}>
-                            {ex.dayId && `D${ex.dayId} · `}{ex.variantA.name}{ex.variantB && ` / ${ex.variantB.name}`}
-                          </option>
-                        ))}
-                      </optgroup>
-                    );
-                  })}
-                </select>
-              </div>
-
-              <WeightProgressChart history={logs[selectedProgressExId]} />
+              <ProgressChart key={selectedProgressExId} exercise={progressExercise}
+                history={logs[selectedProgressExId]} onExerciseChange={setProgressId} />
 
               <div className="rounded-2xl nova-card p-3.5 space-y-2.5">
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Historial reciente</h3>
                 <HistoryList
+                  key={selectedProgressExId}
                   entries={logs[selectedProgressExId]}
                   exId={selectedProgressExId}
                   onDelete={deleteHistoryEntry}
@@ -866,7 +840,11 @@ function App() {
                 )}
                 <button
                   onClick={() => {
-                    saveChanges({}, true);
+                    if (syncStatus === 'offline' || syncStatus === 'connecting') {
+                      showToast('Espera a que se conecte Firebase', 'amber');
+                      return;
+                    }
+                    saveChanges({}, { full: true });
                     showToast('Sincronizando con Firebase...', 'emerald');
                   }}
                   className="w-full py-2.5 rounded-xl nova-inset hover:border-white/15 transition-colors text-slate-200 text-xs font-bold"
@@ -911,7 +889,7 @@ function App() {
                 ) : (
                   <div className="space-y-2">
                     <p className="text-xs text-amber-200 text-center font-semibold">
-                      ¿Seguro? Esto borrará tu historial guardado en este dispositivo.
+                      ¿Seguro? Se borrarán el historial, las notas y los planes en este dispositivo y en los que compartan tu código al sincronizar.
                     </p>
                     <div className="flex gap-2">
                       <button

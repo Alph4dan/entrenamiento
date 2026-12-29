@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { syncAction, uploadPayload } from './sync.js';
+import { queueChanges, syncAction, uploadOptions, uploadPayload } from './sync.js';
 
 const STORAGE_KEY = 'rutina_pro_ab_v1';
 const SYNC_ID_KEY = 'rutina_pro_sync_id_v1';
@@ -28,7 +28,8 @@ function readLocalData() {
     notes: saved?.notes || {},
     completedDays: saved?.completedDays || {},
     settings: { defaultRestSec: 90, soundEnabled: true, ...saved?.settings },
-    updatedAt: Number(saved?.updatedAt) || 0
+    updatedAt: Number(saved?.updatedAt) || 0,
+    restoreFields: Array.isArray(saved?.restoreFields) ? saved.restoreFields : []
   };
 }
 
@@ -78,15 +79,17 @@ export function useWorkoutData() {
   }, []);
 
   // Solo las ediciones del usuario cambian la fecha del registro.
-  const saveChanges = useCallback((patch, immediate = false) => {
+  const saveChanges = useCallback((patch, { replace = false, full = false } = {}) => {
     const current = latest.current;
     const changes = typeof patch === 'function' ? patch(current) : patch;
     edited.current = true;
-    pending.current = { ...pending.current, ...changes };
-    persist({ ...current, ...changes, updatedAt: Date.now() });
+    pending.current = queueChanges(pending.current, current, changes);
+    const next = { ...current, ...changes, updatedAt: Date.now() };
+    if (replace) next.restoreFields = [...new Set([...(current.restoreFields || []), ...Object.keys(changes)])];
+    persist(next);
     clearTimeout(debounce.current);
     if (!upload.current) return;
-    if (immediate) upload.current();
+    if (full || replace) upload.current(full);
     else debounce.current = setTimeout(upload.current, 550);
   }, [persist]);
 
@@ -116,11 +119,13 @@ export function useWorkoutData() {
         clearTimeout(debounce.current);
         const current = latest.current;
         const payload = uploadPayload(current, pending.current, full);
+        const options = uploadOptions(payload, current.restoreFields);
         setSyncStatus('syncing');
         try {
-          await doc.set(payload, { merge: true });
+          await doc.set(payload, options);
           if (!closed && latest.current === current) {
             pending.current = {};
+            if (current.restoreFields?.length) persist({ ...current, restoreFields: [] });
             setSyncStatus('synced');
             setSyncError('');
           }
@@ -177,7 +182,7 @@ export function useWorkoutData() {
     }
     edited.current = false;
     pending.current = {};
-    persist({ ...latest.current, updatedAt: 0 });
+    persist({ ...latest.current, updatedAt: 0, restoreFields: [] });
     setSyncId(id);
   }
 
