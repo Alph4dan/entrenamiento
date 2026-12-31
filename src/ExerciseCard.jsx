@@ -18,7 +18,10 @@ export const ExerciseCard = memo(function ExerciseCard({
   const variant = blk === 'A' ? ex.variantA : ex.variantB;
   const complete = isComplete(entry);
   const last = entry || previousEntry(history, date, blk);
-  const lastW = last ? `${maxWeight(last)} kg` : variant.ref;
+  const weight = last && maxWeight(last);
+  const lastW = !last ? variant.ref : variant.optionalWeight
+    ? (weight ? `+${weight} kg extra` : 'Sin peso extra')
+    : `${weight} kg`;
   const otherBlock = blk === 'A' ? 'B' : 'A';
   return (
     <div

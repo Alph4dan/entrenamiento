@@ -105,11 +105,11 @@ function SessionPlot({ sessions, selected, offset, onSelect, metric, unit }) {
   );
 }
 
-function SessionDetails({ data, timeUnit }) {
+function SessionDetails({ data, timeUnit, optionalWeight }) {
   const { sessions, best } = data;
   const [cursor, setCursor] = useState({ date: null, offset: 0 });
   const [expanded, setExpanded] = useState(false);
-  const [metric, setMetric] = useState(best.weight && !timeUnit ? 'weight' : 'reps');
+  const [metric, setMetric] = useState(best.weight && !timeUnit && !optionalWeight ? 'weight' : 'reps');
   const selected = cursor.date ? Math.max(0, sessions.findIndex(s => s.date === cursor.date)) : 0;
   // Mantener la ventana fija durante el arrastre y desplazarla solo al salir por un extremo.
   const offset = Math.max(0, selected - visibleCount + 1, Math.min(cursor.offset, selected, sessions.length - visibleCount));
@@ -130,7 +130,7 @@ function SessionDetails({ data, timeUnit }) {
             <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}
               className="rounded-lg text-xs font-bold py-2 text-slate-400 transition-colors hover:text-white"
               style={metric === key ? { color, backgroundColor: color + '1c', boxShadow: `inset 0 0 0 1px ${color}40` } : undefined}>
-              {item.label}
+              {optionalWeight && key === 'weight' ? 'Peso extra máx.' : item.label}
             </button>
           ))}
         </div>
@@ -184,7 +184,7 @@ function SessionDetails({ data, timeUnit }) {
             <li key={i} className="flex items-center gap-2 rounded-lg bg-white/5 px-2 py-2 text-[11px] font-semibold">
               <span className="text-slate-400">S{(set.index ?? i) + 1}</span>
               <span>
-                {!timeUnit && Number(set.weight) > 0 && `${number.format(set.weight)} kg × `}
+                {!timeUnit && Number(set.weight) > 0 && `${optionalWeight ? '+' : ''}${number.format(set.weight)} kg × `}
                 {number.format(set.reps)} {timeUnit || 'reps'}
               </span>
             </li>
@@ -263,7 +263,7 @@ export const ProgressChart = memo(function ProgressChart({ history, exercise, pr
               </div>
             ) : <span className="shrink-0 text-[11px] font-semibold text-blue-300">{block ? `Bloque ${block}` : 'Sin bloque'}</span>}
           </div>
-          <SessionDetails key={block} data={data} timeUnit={timeUnit} />
+          <SessionDetails key={block} data={data} timeUnit={timeUnit} optionalWeight={exercise['variant' + block]?.optionalWeight} />
         </>
       )}
     </section>

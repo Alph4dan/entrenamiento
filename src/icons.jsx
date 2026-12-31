@@ -116,14 +116,6 @@ export const AlertTriangle = ({ className }) => (
   </IconBase>
 );
 
-export const Timer = ({ className }) => (
-  <IconBase className={className}>
-    <line x1="10" y1="2" x2="14" y2="2" />
-    <line x1="12" y1="14" x2="15" y2="11" />
-    <circle cx="12" cy="14" r="8" />
-  </IconBase>
-);
-
 export const Download = ({ className }) => (
   <IconBase className={className}>
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -181,28 +173,5 @@ export const HardDrive = ({ className }) => (
     <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
     <line x1="6" y1="16" x2="6.01" y2="16" />
     <line x1="10" y1="16" x2="10.01" y2="16" />
-  </IconBase>
-);
-
-export const Volume2 = ({ className }) => (
-  <IconBase className={className}>
-    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-  </IconBase>
-);
-
-export const VolumeX = ({ className }) => (
-  <IconBase className={className}>
-    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-    <line x1="23" y1="9" x2="17" y2="15" />
-    <line x1="17" y1="9" x2="23" y2="15" />
-  </IconBase>
-);
-
-export const CheckCircle2 = ({ className }) => (
-  <IconBase className={className}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="m9 12 2 2 4-4" />
   </IconBase>
 );

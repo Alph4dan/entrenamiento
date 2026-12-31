@@ -2,6 +2,7 @@ import React, { memo, useState } from 'react';
 import { Trash2 } from './icons';
 import { getEntryDateKey } from './dates';
 import { analyzeHistory } from './history';
+import { CATALOG } from './planner';
 
 const PAGE_SIZE = 10;
 
@@ -47,6 +48,7 @@ export const HistoryList = memo(function HistoryList({ entries, exId, onDelete, 
     return emptyText ? <p className="text-xs text-slate-500 p-2">{emptyText}</p> : null;
   }
   const { newestFirst } = analyzeHistory(entries);
+  const exercise = CATALOG.find(ex => ex.id === exId);
   return (
     <div className="space-y-2">
       {newestFirst.slice(0, limit).map((entry, index) => (
@@ -59,8 +61,13 @@ export const HistoryList = memo(function HistoryList({ entries, exId, onDelete, 
               {getEntryDateKey(entry)}
               {entry.variant && <span className="text-blue-300"> · Bloque {entry.variant}</span>}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
-              {entry.sets.map((s) => `${s.weight}kg×${s.reps}`).join('  ·  ')}
+            <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
+              {entry.sets.map(({ weight, reps }) => {
+                if (exercise?.['variant' + (entry.variant || 'A')]?.optionalWeight) {
+                  return Number(weight) ? `+${weight} kg × ${reps}` : `${reps} reps`;
+                }
+                return `${weight}kg×${reps}`;
+              }).join('  ·  ')}
             </p>
           </div>
           <button

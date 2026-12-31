@@ -22,10 +22,52 @@ const chestOptions = [
 ].map(([id, name, diagram, prep, exec, mistake]) => ({
   id, muscle: 'Pectoral', diagram, prep, exec, mistake, cue: 'Mantén las muñecas alineadas con los antebrazos.',
   defaultSets: 3, defaultReps: 10, setsRange: '3 × 8-12',
-  variantA: { name, ref: id === 'pushup' ? 'Peso corporal' : 'Ajusta la carga', defaultWeight: 0 }
+  variantA: { name, ref: id === 'pushup' ? 'Sin peso extra' : 'Ajusta la carga', defaultWeight: 0, optionalWeight: id === 'pushup' }
 }));
 
-export const CATALOG = [...ALL_EXERCISES, ...chestOptions];
+const optionalWeightOptions = [
+  {
+    id: 'bench_abs', name: 'Abdominales en banco inclinado', muscle: 'Abdominales', diagram: 'ab_crunch',
+    keywords: 'banco declinado sit-up disco mancuerna', defaultReps: 12,
+    cue: 'Sube y baja sin impulso.',
+    prep: 'Apoya los pies en los rodillos del banco y cruza los brazos sobre el pecho. Si añades peso, sujeta un disco o una mancuerna contra el pecho con ambas manos.',
+    exec: 'Eleva el tronco hacia las rodillas y vuelve a apoyar la espalda con control.',
+    mistake: 'Tirar del cuello o despegar el peso del pecho.'
+  },
+  {
+    id: 'floor_crunch', name: 'Crunch abdominal en el suelo', muscle: 'Abdominales', diagram: 'ab_crunch',
+    defaultReps: 15, cue: 'Acerca las costillas a la pelvis.',
+    prep: 'Túmbate boca arriba con las rodillas flexionadas y los pies apoyados.',
+    exec: 'Eleva los hombros al soltar el aire y baja despacio.',
+    mistake: 'Tirar de la cabeza con las manos.'
+  },
+  {
+    id: 'pullup', name: 'Dominadas en barra', muscle: 'Dorsal', diagram: 'lat_pulldown',
+    defaultReps: 6, cue: 'Dirige los codos hacia los costados.',
+    prep: 'Sujeta la barra con las palmas hacia delante y los brazos extendidos.',
+    exec: 'Eleva el cuerpo hacia la barra y baja con control.',
+    mistake: 'Balancear las piernas para tomar impulso.'
+  },
+  {
+    id: 'dips', name: 'Fondos en paralelas', muscle: 'Pectoral y tríceps', diagram: 'dips',
+    defaultReps: 8, cue: 'Mantén los hombros estables.',
+    prep: 'Apóyate en las barras paralelas y despega los pies del suelo.',
+    exec: 'Flexiona los codos hasta una profundidad cómoda y empuja para volver arriba.',
+    mistake: 'Rebotar en la parte baja del movimiento.'
+  },
+  {
+    id: 'squat', name: 'Sentadilla libre', muscle: 'Cuádriceps y glúteos', diagram: 'hack_squat',
+    defaultReps: 12, cue: 'Mantén ambos pies apoyados.',
+    prep: 'De pie, separa los pies a una distancia cómoda.',
+    exec: 'Flexiona caderas y rodillas y vuelve a subir con control.',
+    mistake: 'Despegar los talones al bajar.'
+  }
+].map(({ name, ...ex }) => ({
+  ...ex, defaultSets: 3, setsRange: `3 × ${ex.defaultReps}`,
+  variantA: { name, ref: 'Sin peso extra', defaultWeight: 0, optionalWeight: true }
+}));
+
+export const CATALOG = [...ALL_EXERCISES, ...chestOptions, ...optionalWeightOptions];
 const byId = new Map(CATALOG.map(ex => [ex.id, ex]));
 
 const zoneByDiagram = {
@@ -118,7 +160,9 @@ function normalize(value) {
 // El catálogo es estático. Solo cambia el texto de la consulta al teclear.
 const searchIndex = OPTIONS.map(ex => {
   const groups = zones(ex, ex.block);
-  const text = normalize([ex['variant' + ex.block].name, ex.muscle, ...groups].join(' '));
+  const { name, optionalWeight } = ex['variant' + ex.block];
+  const text = normalize([name, ex.muscle, ...groups, ex.keywords,
+    optionalWeight && 'con peso extra sin peso lastre opcional'].filter(Boolean).join(' '));
   return { ex, groups, text };
 });
 export const ZONES = [...new Set(searchIndex.flatMap(item => item.groups))];

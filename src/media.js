@@ -36,5 +36,10 @@ export const MEDIA = {
   db_press: { A: 'dumbbell-chest-press' },
   db_fly: { A: 'dumbbell-fly' },
   pushup: { A: 'push-up' },
+  bench_abs: { A: 'decline-sit-up' },
+  floor_crunch: { A: 'crunches' },
+  pullup: { A: 'pull-up' },
+  dips: { A: 'dips' },
+  squat: { A: 'bodyweight-squat' },
   bb_press: { A: 'bench-press' }
 };

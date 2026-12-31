@@ -42,7 +42,7 @@ export function uploadPayload(current, pending, full) {
   const { restoreFields = [], ...data } = current;
   const payload = full ? data : { ...pending, updatedAt: current.updatedAt };
   if (full) {
-    for (const key of ['dayPlans', 'logs', 'notes', 'completedDays']) {
+    for (const key of ['dayPlans', 'logs', 'notes', 'completedDays', 'settings']) {
       if (!(key in pending) && !Object.keys(payload[key] || {}).length) delete payload[key];
     }
   }

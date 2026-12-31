@@ -277,7 +277,7 @@ export const ROUTINE_DATA = {
         defaultSets: 3,
         defaultReps: 20,
         variantA: { name: 'Crunch abdominal en máquina', ref: '30–40 kg', defaultWeight: 35 },
-        variantB: { name: 'Elevación de piernas apoyado en paralelas', ref: 'Peso corporal', defaultWeight: 0 },
+        variantB: { name: 'Elevación de piernas apoyado en paralelas', ref: 'Sin peso extra', defaultWeight: 0, optionalWeight: true },
         cue: 'Flexiona la columna acercando costillas a pelvis, no tires con los brazos.',
         prep: 'Suelta el aire al contraer el abdomen para activar mejor el recto abdominal.',
         exec: 'Enrolla el tronco controlado y vuelve despacio sin arquear el lumbar.',

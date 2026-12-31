@@ -1,10 +1,10 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, Dumbbell, Plus, RotateCcw, XIcon } from './icons';
 import { ExerciseDiagram } from './ExerciseDiagram';
 import { HistoryList } from './Progress';
 import { ProgressChart } from './ProgressChart';
 import { SetRow } from './SetRow';
-import { draftFor, previousEntry } from './history';
+import { draftFor, previousEntry, recordSets } from './history';
 import { WEIGHT_STEPS } from './planner';
 
 const MODAL_TABS = [
@@ -14,25 +14,40 @@ const MODAL_TABS = [
 ];
 
 export function ExerciseModal({
-  exercise, entry, history, date, step, note, restTimer,
-  onStepChange, onNoteChange, onRest, onSave, onDelete, onClose
+  exercise, entry, history, date, step, note,
+  onStepChange, onNoteChange, onSave, onDelete, onClose
 }) {
   const { block } = exercise;
-  const variantName = exercise['variant' + block].name;
+  const { name: variantName, optionalWeight } = exercise['variant' + block];
   const [modalTab, setModalTab] = useState('sets');
   const [draftSets, setDraftSets] = useState(() =>
     draftFor(exercise, entry, previousEntry(history, date, block))
   );
   const completedSets = draftSets.filter(s => s.done).length;
+  const [error, setError] = useState('');
 
-  const updateSet = useCallback((index, field, value) => {
-    setDraftSets(prev => {
-      if (prev[index][field] === value) return prev;
-      const next = prev.slice();
-      next[index] = { ...prev[index], [field]: value };
-      return next;
-    });
-  }, []);
+  function applyRows(next) {
+    const hasDone = next.some(row => row.done);
+    if (hasDone) {
+      const recorded = recordSets(next);
+      if (!recorded) {
+        setError('Revisa las repeticiones. Cada serie marcada necesita al menos una repetición entera.');
+        return;
+      }
+      onSave(recorded);
+    } else if (completedSets) {
+      onSave(null);
+    }
+    setError('');
+    setDraftSets(next);
+  }
+
+  function updateSet(index, field, value) {
+    if (draftSets[index][field] === value) return;
+    const next = draftSets.slice();
+    next[index] = { ...next[index], [field]: value };
+    applyRows(next);
+  }
 
   return (
     <div
@@ -64,11 +79,7 @@ export function ExerciseModal({
           </button>
         </div>
 
-        <div
-          className={`flex-1 overflow-y-auto p-4 space-y-4 ${
-            restTimer ? 'pb-24' : ''
-          }`}
-        >
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
           <ExerciseDiagram
             type={exercise.diagram}
             exerciseId={exercise.id}
@@ -121,10 +132,22 @@ export function ExerciseModal({
                 </div>
               </div>
 
+              {optionalWeight && (
+                <p className="text-xs text-blue-200">
+                  {exercise.id === 'bench_abs'
+                    ? 'Anota solo los kilos del disco o la mancuerna que sujetas. Si no usas peso, deja 0 kg.'
+                    : 'Anota solo el peso que añades. Si no usas peso, deja 0 kg.'}
+                </p>
+              )}
+              <div role="status" className={`text-xs font-semibold ${error ? 'text-amber-300' : 'text-slate-300'}`}>
+                {error || (completedSets
+                  ? `${completedSets}/${draftSets.length} series guardadas`
+                  : 'Marca cada serie con ✓ para guardarla al instante.')}
+              </div>
               <div className="grid grid-cols-[22px_1fr_1fr_36px] gap-1 px-1 text-[10px] font-extrabold uppercase tracking-wider">
                 <span className="text-slate-500 text-center">#</span>
                 <span className="text-blue-300 flex items-center justify-center gap-1">
-                  <Dumbbell className="w-3 h-3" /> PESO (kg)
+                  {optionalWeight ? 'Peso extra (kg)' : <><Dumbbell className="w-3 h-3" /> Peso (kg)</>}
                 </span>
                 <span className="text-sky-300 flex items-center justify-center gap-1">
                   <RotateCcw className="w-3 h-3" /> REPS
@@ -133,11 +156,12 @@ export function ExerciseModal({
               </div>
 
               {draftSets.map((row, index) => (
-                <SetRow key={index} row={row} index={index} step={step} onChange={updateSet} onRest={onRest} />
+                <SetRow key={index} row={row} index={index} step={step} onChange={updateSet}
+                  optionalWeight={optionalWeight} />
               ))}
 
               <button
-                onClick={() => setDraftSets(prev => [...prev, { ...prev[prev.length - 1], done: false }])}
+                onClick={() => applyRows([...draftSets, { ...draftSets[draftSets.length - 1], done: false }])}
                 className="w-full py-2.5 rounded-xl nova-inset border-dashed border-white/15 hover:border-white/25 text-xs font-bold text-slate-300 flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Plus className="w-4 h-4" />
@@ -145,14 +169,8 @@ export function ExerciseModal({
               </button>
 
               {draftSets.length > exercise.defaultSets && !draftSets[draftSets.length - 1].done && (
-                <button onClick={() => setDraftSets(prev => prev.slice(0, -1))} className="w-full text-xs text-slate-400 py-2">Quitar última serie extra</button>
+                <button onClick={() => applyRows(draftSets.slice(0, -1))} className="w-full text-xs text-slate-400 py-2">Quitar última serie extra</button>
               )}
-              <button
-                onClick={() => onSave(draftSets)}
-                className="w-full py-3.5 mt-2 rounded-2xl nova-btn-primary font-extrabold text-sm active:scale-[0.98] transition-all"
-              >
-                Guardar series marcadas ({completedSets}/{draftSets.length})
-              </button>
             </div>
           )}
 

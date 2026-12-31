@@ -27,7 +27,7 @@ function readLocalData() {
     dayPlans: saved?.dayPlans || {},
     notes: saved?.notes || {},
     completedDays: saved?.completedDays || {},
-    settings: { defaultRestSec: 90, soundEnabled: true, ...saved?.settings },
+    settings: saved?.settings || {},
     updatedAt: Number(saved?.updatedAt) || 0,
     restoreFields: Array.isArray(saved?.restoreFields) ? saved.restoreFields : []
   };

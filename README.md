@@ -18,6 +18,10 @@ La app valida la copia completa antes de restaurarla. Una copia parcial sustituy
 
 ## Plan y registro por fecha
 
+En **Rutina → Añadir ejercicio → Core**, elige **Abdominales en banco inclinado**. En cada serie, indica en **Peso extra (kg)** los kilos del disco o la mancuerna que sujetas con las manos. Una serie sin carga se registra con 0 kg. El volumen solo incluye el peso añadido.
+
+Cada ✓ guarda la serie al instante y mantiene el ejercicio abierto. Los cambios en las series marcadas también se guardan. Si desmarcas la última, se elimina el registro de ese ejercicio para esa fecha. **Progreso** cuenta la sesión desde la primera serie. El día se completa automáticamente al terminar todos los ejercicios del plan y se reabre si dejas series pendientes. **Ver resumen del entrenamiento** permite consultar el total en cualquier momento de la sesión.
+
 En **Registrar → Series**, elige un **incremento** de 0,5, 1, 2,5, 5 o 10 kg. Los botones − y + y las flechas del teclado aplican ese salto al peso actual de cada serie. Cambiar el incremento conserva los pesos introducidos. La app recuerda la elección al instante por ejercicio y variante A/B, incluso si cierras sin guardar series. La preferencia se incluye en los ajustes sincronizados y en las copias JSON.
 
 En **Rutina**, usa **Cambiar / quitar** en la tarjeta o **Añadir ejercicio** para buscar por zona, nombre o material. Cada cambio se guarda para la fecha seleccionada. Quitar una tarjeta conserva las series, el volumen y las notas. Si ya hay series de una variante A/B en esa fecha, se mantiene esa variante al recuperar el ejercicio.

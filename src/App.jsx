@@ -1,25 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  AlertTriangle, Award, CalendarIcon, CheckCircle2, ChevronLeft, ChevronRight,
+  AlertTriangle, Award, CalendarIcon, ChevronLeft, ChevronRight,
   Download, Dumbbell, Flame, HardDrive, Plus, Settings, Sparkles,
-  TrendingUp, Upload, Volume2, VolumeX
+  TrendingUp, Upload
 } from './icons';
 import {
-  MONTH_NAMES_ES, MONTH_SHORT_ES, formatHumanDate, getEntryDateKey,
+  MONTH_NAMES_ES, MONTH_SHORT_ES, formatHumanDate,
   getMonthWeeks, getWeekdayMonSun, parseDateKey, toDateKey
 } from './dates';
 import { DAY_NAMES, ROUTINE_DATA } from './routine';
-import { CATALOG, exercisesForDate, packPlan, weightStep, withWeightStep } from './planner';
+import { CATALOG, exercisesForDate, weightStep, withWeightStep } from './planner';
 import { ExercisePicker, PlanInfo } from './ExercisePicker';
-import { historyPatch, indexHistory, isComplete, recordSets, summarizeWorkout } from './history';
+import { indexHistory, isComplete, summarizeWorkout } from './history';
 import { useWorkoutData } from './useWorkoutData';
 import { backupPatch } from './backup';
 import { DayProgressRing, HistoryList } from './Progress';
 import { ProgressChart } from './ProgressChart';
 import { ExerciseModal } from './ExerciseModal';
 import { ExerciseCard } from './ExerciseCard';
-import { RestTimer } from './RestTimer';
+import { changePlan, deleteEntry, saveSeries } from './workout';
 
 const NAV_ITEMS = [
   { id: 'today', label: 'Rutina', icon: Dumbbell },
@@ -27,7 +27,6 @@ const NAV_ITEMS = [
   { id: 'progress', label: 'Progreso', icon: TrendingUp },
   { id: 'settings', label: 'Ajustes', icon: Settings }
 ];
-const REST_PRESETS = [60, 90, 120, 180];
 
 function App() {
   const [activeTab, setActiveTab] = useState('today');
@@ -42,9 +41,6 @@ function App() {
   const { data, saveChanges, syncId, changeSyncId, syncStatus, syncError } = useWorkoutData();
   const { logs, notes, completedDays, dayPlans, settings } = data;
   const [syncIdDraft, setSyncIdDraft] = useState(syncId);
-  const [restTimer, setRestTimer] = useState(null);
-  const closeRestTimer = useCallback(() => setRestTimer(null), []);
-
   const [activeExercise, setActiveExercise] = useState(null);
   const [finishSummary, setFinishSummary] = useState(null);
   const [progressId, setProgressId] = useState(null);
@@ -140,9 +136,10 @@ function App() {
     selectedDateKey, weekBlock, byDate, dayPlans[selectedDateKey], completedDays[selectedDateKey]
   ), [selectedDateKey, weekBlock, byDate, dayPlans, completedDays]);
 
-  const planPatch = useCallback(list => {
-    return { dayPlans: { ...dayPlans, [selectedDateKey]: packPlan(list) } };
-  }, [dayPlans, selectedDateKey]);
+  const workoutDay = useMemo(() => ({
+    date: selectedDateKey, dayId: selectedDay, title: ROUTINE_DATA[selectedDay]?.title,
+    week: selectedWeek, block: weekBlock
+  }), [selectedDateKey, selectedDay, selectedWeek, weekBlock]);
 
   const editPlan = useCallback((replacing, next) => {
     const list = [...exercises];
@@ -153,82 +150,32 @@ function App() {
     } else {
       list.push(next);
     }
-    saveChanges(planPatch(list));
+    saveChanges(current => changePlan(current, workoutDay, list));
     setPicker(null);
     showToast(next ? 'Plan actualizado solo para esta fecha' : 'Ejercicio quitado. Historial conservado.');
-  }, [exercises, planPatch, saveChanges, showToast]);
+  }, [exercises, workoutDay, saveChanges, showToast]);
 
   const openPicker = useCallback(replacing => setPicker({ replacing }), []);
 
-  const startRest = useCallback(() => {
-    const duration = settings.defaultRestSec;
-    setRestTimer({ duration, endTime: Date.now() + duration * 1000 });
-  }, [settings.defaultRestSec]);
-
-  const saveExerciseLog = (draftSets) => {
-    const recorded = recordSets(draftSets);
-    if (!recorded) {
-      showToast('Marca las series realizadas y revisa sus repeticiones', 'amber');
-      return;
-    }
-    const entry = {
-      id: Date.now().toString(),
-      date: `${selectedDateKey}T12:00:00`,
-      dateKey: selectedDateKey,
-      week: selectedWeek,
-      variant: activeExercise.block,
-      ...recorded
-    };
-    const existing = logs[activeExercise.id] || [];
-    const original = selectedEntries?.get(activeExercise.id);
-    // En copias antiguas puede haber más de un registro en la misma fecha.
-    const updated = original
-      ? existing.map(item => item === original ? { ...item, ...entry, id: item.id || entry.id } : item)
-      : [...existing, entry];
-    saveChanges({
-      ...planPatch(exercises),
-      ...historyPatch(CATALOG, logs, completedDays, activeExercise.id, updated, selectedDateKey)
-    });
-    showToast(`${entry.sets.length}/${entry.plannedSets} series · ${formatHumanDate(selectedDateKey)}`);
-    setActiveExercise(null);
+  const saveExerciseLog = recorded => {
+    saveChanges(current => saveSeries(current, workoutDay, exercises, activeExercise, recorded));
   };
 
-  const deleteHistoryEntry = useCallback(
-    (exId, entry) => {
-      saveChanges(({ logs, completedDays }) => {
-        // Las copias antiguas pueden contener identificadores ausentes o repetidos.
-        const remaining = logs[exId].filter(item => item !== entry);
-        return historyPatch(CATALOG, logs, completedDays, exId, remaining, getEntryDateKey(entry));
-      });
-      showToast('Registro eliminado', 'amber');
-    },
-    [saveChanges, showToast]
-  );
-
-  const finishTodayWorkout = () => {
-    const dayData = ROUTINE_DATA[selectedDay];
-    if (!dayData) return;
-    const targetKey = selectedDateKey;
-    const summary = {
-      date: targetKey,
-      dayId: selectedDay,
-      title: dayData.title,
-      week: selectedWeek,
-      block: weekBlock,
-      ...summarizeWorkout(CATALOG, logs, targetKey)
-    };
-    saveChanges({ ...planPatch(exercises), completedDays: { ...completedDays, [targetKey]: summary } });
-    setFinishSummary(summary);
-  };
+  const deleteHistoryEntry = useCallback((exId, entry) => {
+    saveChanges(current => deleteEntry(current, exId, entry));
+    showToast('Registro eliminado', 'amber');
+  }, [saveChanges, showToast]);
 
   const { totalWorkouts, completedCountByDay } = useMemo(() => {
     const counts = {};
-    const days = Object.values(completedDays);
-    for (const day of days) {
-      if (day?.dayId) counts[day.dayId] = (counts[day.dayId] || 0) + 1;
+    const dates = new Set(byDate.keys());
+    for (const [date, day] of Object.entries(completedDays)) {
+      if (!day) continue;
+      dates.add(date);
+      if (day.dayId) counts[day.dayId] = (counts[day.dayId] || 0) + 1;
     }
-    return { totalWorkouts: days.length, completedCountByDay: counts };
-  }, [completedDays]);
+    return { totalWorkouts: dates.size, completedCountByDay: counts };
+  }, [byDate, completedDays]);
 
   const exportBackupJSON = () => {
     const blob = new Blob([JSON.stringify({ logs, notes, completedDays, dayPlans, settings }, null, 2)], {
@@ -547,15 +494,15 @@ function App() {
                     {!exercises.length && <p className="text-center text-sm text-slate-400 py-4">Añade ejercicios para preparar tu sesión.</p>}
                   </div>
 
-                  <button
-                    onClick={finishTodayWorkout}
-                    className="w-full mt-2 py-4 rounded-2xl nova-btn-primary font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
-                  >
-                    <CheckCircle2 className="w-5 h-5" />
-                    {isToday
-                      ? 'Finalizar entreno de hoy'
-                      : `Finalizar entreno (${selectedDateObj.getDate()} ${MONTH_SHORT_ES[selectedDateObj.getMonth()]})`}
-                  </button>
+                  {selectedEntries?.size > 0 && (
+                    <button
+                      onClick={() => setFinishSummary({ ...workoutDay, ...summarizeWorkout(CATALOG, logs, selectedDateKey) })}
+                      className="w-full mt-2 py-4 rounded-2xl nova-inset font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+                    >
+                      <Award className="w-5 h-5" />
+                      Ver resumen del entrenamiento
+                    </button>
+                  )}
                 </>
               )}
             </>
@@ -723,7 +670,7 @@ function App() {
                     <span className="text-[11px] font-extrabold uppercase tracking-wider">Sesiones</span>
                   </div>
                   <p className="text-3xl font-extrabold text-white tabular-nums">{totalWorkouts}</p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">completadas</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">registradas</p>
                 </div>
                 <div className="rounded-2xl nova-card p-4 relative overflow-hidden">
                   <div className="flex items-center gap-2 text-amber-300 mb-1">
@@ -763,36 +710,6 @@ function App() {
                     Tus pesos, series y notas se guardan al instante en este dispositivo (modo sin conexión) y se sincronizan automáticamente con Firebase entre navegadores y dispositivos.
                   </p>
                 </div>
-              </div>
-
-              <div className="rounded-2xl nova-card p-4 space-y-3">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Temporizador de descanso</h3>
-                <div className="grid grid-cols-4 gap-2 tabular-nums">
-                  {REST_PRESETS.map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => saveChanges({ settings: { ...settings, defaultRestSec: s } })}
-                      className={`py-2.5 rounded-xl text-xs font-extrabold border transition-all active:scale-95 ${
-                        settings.defaultRestSec === s
-                          ? 'nova-btn-primary'
-                          : 'nova-inset text-slate-300 hover:border-white/15'
-                      }`}
-                    >
-                      {s}s
-                    </button>
-                  ))}
-                </div>
-                <button
-                  onClick={() => saveChanges({ settings: { ...settings, soundEnabled: !settings.soundEnabled } })}
-                  className="w-full py-3 px-3.5 rounded-xl nova-inset hover:border-white/15 transition-colors flex items-center justify-between text-xs font-semibold"
-                >
-                  <span>Alerta sonora al terminar descanso</span>
-                  {settings.soundEnabled ? (
-                    <Volume2 className="w-4 h-4 text-blue-400" />
-                  ) : (
-                    <VolumeX className="w-4 h-4 text-slate-500" />
-                  )}
-                </button>
               </div>
 
               <div className="rounded-2xl nova-card p-4 space-y-3">
@@ -947,18 +864,6 @@ function App() {
           )}
         </main>
 
-
-        {restTimer && (
-          <RestTimer
-            key={restTimer.endTime}
-            timer={restTimer}
-            inModal={Boolean(activeExercise)}
-            soundEnabled={settings.soundEnabled}
-            onClose={closeRestTimer}
-            showToast={showToast}
-          />
-        )}
-
         {/* DOCK FLOTANTE INFERIOR */}
         <nav className="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-md z-30 rounded-full nova-dock p-1.5">
           <div className="grid grid-cols-4 gap-1">
@@ -996,10 +901,8 @@ function App() {
             date={selectedDateKey}
             step={weightStep(activeExercise, settings)}
             note={notes[activeExercise.id]}
-            restTimer={restTimer}
             onStepChange={step => saveChanges({ settings: withWeightStep(settings, activeExercise, step) })}
             onNoteChange={note => saveChanges({ notes: { ...notes, [activeExercise.id]: note } })}
-            onRest={startRest}
             onSave={saveExerciseLog}
             onDelete={deleteHistoryEntry}
             onClose={() => setActiveExercise(null)}
@@ -1020,7 +923,7 @@ function App() {
                 <Award className="w-8 h-8 text-white drop-shadow" />
               </div>
               <div>
-                <h3 className="text-xl font-extrabold text-white">¡Entreno completado!</h3>
+                <h3 className="text-xl font-extrabold text-white">{completedDays[finishSummary.date] ? '¡Entreno completado!' : 'Resumen del entrenamiento'}</h3>
                 <p className="text-xs text-slate-400 mt-1">
                   {finishSummary.title} · Sem {finishSummary.week} (Bloque {finishSummary.block})
                 </p>
@@ -1043,7 +946,7 @@ function App() {
                 onClick={() => setFinishSummary(null)}
                 className="w-full py-3 rounded-2xl nova-btn-primary font-extrabold text-sm active:scale-[0.98] transition-all"
               >
-                ¡Genial!
+                Cerrar resumen
               </button>
             </div>
           </div>
