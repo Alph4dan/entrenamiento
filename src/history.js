@@ -13,7 +13,7 @@ export function analyzeHistory(entries = emptyHistory) {
   const cached = historyCache.get(entries);
   if (cached) return cached;
 
-  const ordered = [...entries].sort((a, b) => {
+  const ordered = entries.toSorted((a, b) => {
     const left = getEntryDateKey(a);
     const right = getEntryDateKey(b);
     return left === right ? 0 : left < right ? -1 : 1;

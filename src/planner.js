@@ -201,7 +201,7 @@ export function suggestExercises(date, block, byDate) {
 
   // Antes de repetir un remo o una elevación lateral se prioriza otro patrón.
   const secondChoice = new Set(['d2_e3', 'd4_e3']);
-  const candidates = [...routine.exercises].sort((a, b) => Number(secondChoice.has(a.id)) - Number(secondChoice.has(b.id)));
+  const candidates = routine.exercises.toSorted((a, b) => Number(secondChoice.has(a.id)) - Number(secondChoice.has(b.id)));
   const selected = [];
   for (const candidate of candidates) {
     // Si falta trabajo de gemelos, priorizar de pie frente a sentado

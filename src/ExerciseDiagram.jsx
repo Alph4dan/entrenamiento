@@ -110,7 +110,7 @@ const MUSCLE_INFO = {
   bike_cardio: { primaryMuscle: 'Cuádriceps y cardio', secondaryMuscles: ['Gemelos', 'Glúteo'] }
 };
 
-function Demo({ still, slug, label, mini, muscle }) {
+function Demo({ still, slug, label, mini, muscle, eager = false, priority = false }) {
   const [failedImage, setFailedImage] = useState(false);
   const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [speed, setSpeed] = useState(1);
@@ -119,14 +119,16 @@ function Demo({ still, slug, label, mini, muscle }) {
   const fixed = still === 'plank' || still === 'stationary-bike';
   const illustration = still && !failedImage;
   const frames = illustration
-    ? (fixed ? ['hold'] : ['start', 'end']).map(f => `./assets/media/${still}-${f}.webp`)
-    : slug ? [1, 2, 3].map(f => `./assets/exercises/${slug}/frame-${f}.svg`) : [];
+    ? (fixed ? ['hold'] : ['start', 'end']).map((f) => `./assets/media/${still}-${f}.webp`)
+    : slug
+    ? [1, 2, 3].map((f) => `./assets/exercises/${slug}/frame-${f}.svg`)
+    : [];
   const sequence = frames.length === 3 ? [0, 1, 2, 1] : [0, 1];
   const frame = sequence[position % sequence.length];
 
   useEffect(() => {
     if (mini || !playing || frames.length < 2) return;
-    const timer = setInterval(() => setPosition(n => n + 1), (frames.length === 3 ? 700 : 1200) / speed);
+    const timer = setInterval(() => setPosition((n) => n + 1), (frames.length === 3 ? 700 : 1200) / speed);
     return () => clearInterval(timer);
   }, [mini, frames.length, playing, speed]);
 
@@ -134,53 +136,121 @@ function Demo({ still, slug, label, mini, muscle }) {
     return (
       <div className="w-full h-full rounded-2xl bg-[#10121a] border border-white/10 flex items-center justify-center overflow-hidden">
         {frames.length ? (
-          <img src={frames[0]} alt={label} loading="lazy" onError={() => setFailedImage(true)}
-            className="w-full h-full object-contain select-none pointer-events-none" />
-        ) : <Dumbbell className="w-6 h-6 text-slate-400" />}
+          <img
+            src={frames[0]}
+            alt={label}
+            width={80}
+            height={80}
+            decoding="async"
+            loading={eager || priority ? undefined : 'lazy'}
+            {...(priority ? { fetchpriority: 'high' } : {})}
+            onError={() => setFailedImage(true)}
+            className="w-full h-full object-contain select-none pointer-events-none"
+          />
+        ) : (
+          <Dumbbell className="w-6 h-6 text-slate-400" />
+        )}
       </div>
     );
   }
   return (
-    <div className="rounded-2xl bg-slate-950 border border-white/10 overflow-hidden">
+    <figure className="rounded-2xl bg-slate-950 border border-white/10 overflow-hidden">
       <div className="relative h-60 bg-[#10121a]">
-        {frames.length ? frames.map((src, index) => (
-          <img key={src} src={src} alt={label} aria-hidden={index !== frame}
-            onError={() => setFailedImage(true)}
-            className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-200 ${index === frame ? 'opacity-100' : 'opacity-0'}`} />
-        )) : <p className="text-center pt-10 text-slate-400 text-xs">Demostración no disponible</p>}
+        {frames.length ? (
+          frames.map((src, index) => (
+            <img
+              key={src}
+              src={src}
+              alt={index === frame ? `Demostración de ${label}` : ''}
+              aria-hidden={index !== frame}
+              width={512}
+              height={512}
+              decoding="async"
+              {...(index !== frame ? { fetchpriority: 'low' } : {})}
+              onError={() => setFailedImage(true)}
+              className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-200 ${
+                index === frame ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          ))
+        ) : (
+          <p className="text-center pt-10 text-slate-400 text-xs">Demostración no disponible</p>
+        )}
       </div>
       {frames.length > 1 && (
-        <div className="flex items-center gap-2 p-2 text-xs font-bold">
-          <button type="button" className="bg-blue-500 rounded-xl w-10 h-9 grid place-items-center shrink-0"
-            aria-label={playing ? 'Pausar demostración' : 'Reproducir demostración'} onClick={() => setPlaying(p => !p)}>
+        <div className="flex items-center gap-2 p-2 text-xs font-bold" role="group" aria-label="Controles de demostración">
+          <button
+            type="button"
+            className="bg-blue-500 rounded-xl w-10 h-10 grid place-items-center shrink-0 text-white active:scale-95 transition-transform"
+            aria-label={playing ? 'Pausar demostración' : 'Reproducir demostración'}
+            onClick={() => setPlaying((p) => !p)}
+          >
             {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           </button>
           {frames.map((src, i) => (
-            <button type="button" key={src} onClick={() => { setPlaying(false); setPosition(i); }}
-              className={`flex-1 py-2 rounded-lg ${frame === i ? 'bg-blue-400/20 text-blue-200' : 'text-slate-400'}`}>
+            <button
+              type="button"
+              key={src}
+              aria-pressed={!playing && frame === i}
+              onClick={() => {
+                setPlaying(false);
+                setPosition(i);
+              }}
+              className={`flex-1 min-h-10 py-2 rounded-lg transition-colors ${
+                frame === i
+                  ? 'bg-blue-400/20 text-blue-200 border border-blue-400/35'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
               {i === 0 ? 'Inicio' : i === frames.length - 1 ? 'Fin' : 'Media'}
             </button>
           ))}
-          <button type="button" onClick={() => setSpeed(s => s === 1 ? 0.5 : 1)}
-            className="w-12 py-2 rounded-xl bg-slate-800 text-blue-200" aria-label="Cambiar velocidad">{speed}×</button>
+          <button
+            type="button"
+            onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
+            className="min-w-12 min-h-10 px-2 py-2 rounded-xl bg-slate-800 text-blue-200 hover:bg-slate-700 transition-colors"
+            aria-label={`Velocidad de demostración ${speed}x, pulsar para cambiar`}
+          >
+            {speed}×
+          </button>
         </div>
       )}
-      <div className="px-3 py-2 border-t border-white/10 text-[11px]">
+      <figcaption className="px-3 py-2 border-t border-white/10 text-[11px]">
         <div className="flex justify-between gap-2">
           <span className="font-bold text-blue-300">{muscle.primaryMuscle}</span>
           <span className="text-slate-400">{illustration ? 'Guía visual IA · CC0' : 'Workout Guide · CC BY-SA 4.0'}</span>
         </div>
         <p className="text-slate-400">{muscle.secondaryMuscles.join(' · ')}</p>
-      </div>
-    </div>
+      </figcaption>
+    </figure>
   );
 }
 
-export const ExerciseDiagram = memo(function ExerciseDiagram({ type, exerciseId, variant = 'A', mini, label = '' }) {
+export const ExerciseDiagram = memo(function ExerciseDiagram({
+  type,
+  exerciseId,
+  variant = 'A',
+  mini,
+  label = '',
+  eager = false,
+  priority = false
+}) {
   const still = MEDIA[exerciseId]?.[variant];
   const slug = EXERCISE_ASSET_MAP[exerciseId]?.[variant] || (!still && DIAGRAM_FALLBACK_SLUG[type]);
-  const muscle = exerciseId === 'd3_e1' && variant === 'B'
-    ? { primaryMuscle: 'Cadera', secondaryMuscles: ['Abductores', 'Aductores'] }
-    : MUSCLE_INFO[type];
-  return <Demo key={exerciseId + variant} still={still} slug={slug} label={label} mini={mini} muscle={muscle} />;
+  const muscle =
+    exerciseId === 'd3_e1' && variant === 'B'
+      ? { primaryMuscle: 'Cadera', secondaryMuscles: ['Abductores', 'Aductores'] }
+      : MUSCLE_INFO[type];
+  return (
+    <Demo
+      key={exerciseId + variant}
+      still={still}
+      slug={slug}
+      label={label}
+      mini={mini}
+      muscle={muscle}
+      eager={eager}
+      priority={priority}
+    />
+  );
 });

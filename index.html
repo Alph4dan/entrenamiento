@@ -2,14 +2,13 @@
 <html lang="es" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#050b1c" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Rutina Pro A/B · Gimnasio</title>
+    <title>Rutina · Rutina Pro A/B</title>
 
     <!-- Fuente Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,16 +17,21 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
       media="print"
-      onload="this.media='all'"
+      onload="this.onload=null;this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <link rel="stylesheet" href="./dist/app.css" />
     <script defer src="./dist/app.js"></script>
-
-    <!-- La interfaz local puede arrancar mientras se descarga Firebase. -->
-    <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-    <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   </head>
   <body class="bg-slate-950 text-slate-100 antialiased font-sans">
     <div id="root"></div>
+    <!-- La interfaz local puede arrancar mientras se descarga Firebase en segundo plano. -->
+    <script defer fetchpriority="low" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script defer fetchpriority="low" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   </body>
 </html>
